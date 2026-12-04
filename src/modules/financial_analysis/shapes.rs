@@ -3,37 +3,37 @@
 use super::*;
 
 #[derive(sqlx::FromRow)]
-pub(super) struct HeaderRow {
-    pub(super) id: i64,
-    pub(super) cif: String,
-    pub(super) nama_debitur: String,
-    pub(super) id_kredit: Option<String>,
-    pub(super) jenis_repayment: String,
-    pub(super) periode_laporan: String,
-    pub(super) tahun: Option<i16>,
-    pub(super) catatan: Option<String>,
-    pub(super) status: String,
-    pub(super) finalized_at: Option<DateTime<Utc>>,
-    pub(super) created_at: DateTime<Utc>,
-    pub(super) updated_at: DateTime<Utc>,
+pub struct HeaderRow {
+    pub id: i64,
+    pub cif: String,
+    pub nama_debitur: String,
+    pub id_kredit: Option<String>,
+    pub jenis_repayment: String,
+    pub periode_laporan: String,
+    pub tahun: Option<i16>,
+    pub catatan: Option<String>,
+    pub status: String,
+    pub finalized_at: Option<DateTime<Utc>>,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
 }
 
 #[derive(Serialize)]
-pub(super) struct Header {
-    pub(super) id: i64,
-    pub(super) cif: String,
-    pub(super) nama_debitur: String,
-    pub(super) id_kredit: Option<String>,
-    pub(super) jenis_repayment: String,
-    pub(super) jenis_repayment_label: String,
-    pub(super) periode_laporan: String,
-    pub(super) periode_laporan_label: String,
-    pub(super) tahun: Option<i16>,
-    pub(super) catatan: Option<String>,
-    pub(super) status: String,
-    pub(super) finalized_at: Option<DateTime<Utc>>,
-    pub(super) created_at: DateTime<Utc>,
-    pub(super) updated_at: DateTime<Utc>,
+pub struct Header {
+    pub id: i64,
+    pub cif: String,
+    pub nama_debitur: String,
+    pub id_kredit: Option<String>,
+    pub jenis_repayment: String,
+    pub jenis_repayment_label: String,
+    pub periode_laporan: String,
+    pub periode_laporan_label: String,
+    pub tahun: Option<i16>,
+    pub catatan: Option<String>,
+    pub status: String,
+    pub finalized_at: Option<DateTime<Utc>>,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
 }
 
 impl From<HeaderRow> for Header {
@@ -64,111 +64,111 @@ impl From<HeaderRow> for Header {
 }
 
 #[derive(sqlx::FromRow, Clone, Copy)]
-pub(super) struct BalanceSheetRow {
-    pub(super) aktiva_kas: Decimal,
-    pub(super) aktiva_simpanan_di_bank: Decimal,
-    pub(super) aktiva_piutang: Decimal,
-    pub(super) aktiva_persediaan: Decimal,
-    pub(super) aktiva_lainnya: Decimal,
-    pub(super) aktiva_aset_tetap: Decimal,
-    pub(super) aktiva_aset_tetap_penyusutan: Decimal,
-    pub(super) pasiva_hutang_usaha: Decimal,
-    pub(super) pasiva_hutang_bank: Decimal,
-    pub(super) pasiva_modal: Decimal,
-    pub(super) pasiva_rugi_laba_tahun_sebelumnya: Decimal,
+pub struct BalanceSheetRow {
+    pub aktiva_kas: Decimal,
+    pub aktiva_simpanan_di_bank: Decimal,
+    pub aktiva_piutang: Decimal,
+    pub aktiva_persediaan: Decimal,
+    pub aktiva_lainnya: Decimal,
+    pub aktiva_aset_tetap: Decimal,
+    pub aktiva_aset_tetap_penyusutan: Decimal,
+    pub pasiva_hutang_usaha: Decimal,
+    pub pasiva_hutang_bank: Decimal,
+    pub pasiva_modal: Decimal,
+    pub pasiva_rugi_laba_tahun_sebelumnya: Decimal,
 }
 
 #[derive(Serialize)]
-pub(super) struct Assets {
-    pub(super) kas: Decimal,
-    pub(super) simpanan_di_bank: Decimal,
-    pub(super) piutang: Decimal,
-    pub(super) persediaan: Decimal,
-    pub(super) lainnya: Decimal,
-    pub(super) lancar_total: Decimal,
-    pub(super) aset_tetap: Decimal,
-    pub(super) penyusutan: Decimal,
-    pub(super) aset_tetap_total: Decimal,
-    pub(super) total: Decimal,
+pub struct Assets {
+    pub kas: Decimal,
+    pub simpanan_di_bank: Decimal,
+    pub piutang: Decimal,
+    pub persediaan: Decimal,
+    pub lainnya: Decimal,
+    pub lancar_total: Decimal,
+    pub aset_tetap: Decimal,
+    pub penyusutan: Decimal,
+    pub aset_tetap_total: Decimal,
+    pub total: Decimal,
 }
 
 #[derive(Serialize)]
-pub(super) struct Liabilities {
-    pub(super) hutang_usaha: Decimal,
-    pub(super) hutang_bank: Decimal,
-    pub(super) total_hutang: Decimal,
-    pub(super) modal: Decimal,
-    pub(super) rugi_laba_tahun_sebelumnya: Decimal,
-    pub(super) laba_rugi_tahun_berjalan: Decimal,
-    pub(super) total_modal: Decimal,
-    pub(super) total: Decimal,
+pub struct Liabilities {
+    pub hutang_usaha: Decimal,
+    pub hutang_bank: Decimal,
+    pub total_hutang: Decimal,
+    pub modal: Decimal,
+    pub rugi_laba_tahun_sebelumnya: Decimal,
+    pub laba_rugi_tahun_berjalan: Decimal,
+    pub total_modal: Decimal,
+    pub total: Decimal,
 }
 
 #[derive(Serialize)]
-pub(super) struct BalanceSheetView {
-    pub(super) analisa_id: i64,
-    pub(super) aktiva: Assets,
-    pub(super) pasiva: Liabilities,
-    pub(super) selisih: Decimal,
-    pub(super) warning: Option<String>,
+pub struct BalanceSheetView {
+    pub analisa_id: i64,
+    pub aktiva: Assets,
+    pub pasiva: Liabilities,
+    pub selisih: Decimal,
+    pub warning: Option<String>,
 }
 
 #[derive(sqlx::FromRow)]
-pub(super) struct AggRow {
-    pub(super) pendapatan_usaha: Decimal,
-    pub(super) pendapatan_lainnya: Decimal,
-    pub(super) biaya_usaha: Decimal,
-    pub(super) biaya_rumah_tangga: Decimal,
-    pub(super) pajak: Decimal,
+pub struct AggRow {
+    pub pendapatan_usaha: Decimal,
+    pub pendapatan_lainnya: Decimal,
+    pub biaya_usaha: Decimal,
+    pub biaya_rumah_tangga: Decimal,
+    pub pajak: Decimal,
 }
 
 #[derive(sqlx::FromRow, Serialize)]
-pub(super) struct ItemRow {
-    pub(super) id: i64,
-    pub(super) jenis: String,
-    pub(super) kelompok: String,
-    pub(super) coa1: String,
-    pub(super) keterangan: String,
-    pub(super) nominal: Decimal,
+pub struct ItemRow {
+    pub id: i64,
+    pub jenis: String,
+    pub kelompok: String,
+    pub coa1: String,
+    pub keterangan: String,
+    pub nominal: Decimal,
 }
 
 #[derive(Serialize)]
-pub(super) struct IncomeStatementView {
-    pub(super) analisa_id: i64,
-    pub(super) pajak: Decimal,
-    pub(super) pendapatan_usaha: Decimal,
-    pub(super) pendapatan_lainnya: Decimal,
-    pub(super) pendapatan_total: Decimal,
-    pub(super) biaya_usaha: Decimal,
-    pub(super) biaya_rumah_tangga: Decimal,
-    pub(super) biaya_total: Decimal,
-    pub(super) laba_kotor: Decimal,
-    pub(super) laba_bersih: Decimal,
-    pub(super) items: Vec<ItemRow>,
+pub struct IncomeStatementView {
+    pub analisa_id: i64,
+    pub pajak: Decimal,
+    pub pendapatan_usaha: Decimal,
+    pub pendapatan_lainnya: Decimal,
+    pub pendapatan_total: Decimal,
+    pub biaya_usaha: Decimal,
+    pub biaya_rumah_tangga: Decimal,
+    pub biaya_total: Decimal,
+    pub laba_kotor: Decimal,
+    pub laba_bersih: Decimal,
+    pub items: Vec<ItemRow>,
 }
 
 #[derive(sqlx::FromRow, Serialize)]
-pub(super) struct CapacityView {
-    pub(super) analisa_id: i64,
-    pub(super) total_angsuran_bulanan: Decimal,
-    pub(super) angsuran_tahunan: Decimal,
-    pub(super) laba_bersih: Decimal,
-    pub(super) penyusutan: Decimal,
-    pub(super) kapasitas_tahunan: Decimal,
-    pub(super) rasio: Option<Decimal>,
-    pub(super) status: String,
-    pub(super) dihitung_at: DateTime<Utc>,
+pub struct CapacityView {
+    pub analisa_id: i64,
+    pub total_angsuran_bulanan: Decimal,
+    pub angsuran_tahunan: Decimal,
+    pub laba_bersih: Decimal,
+    pub penyusutan: Decimal,
+    pub kapasitas_tahunan: Decimal,
+    pub rasio: Option<Decimal>,
+    pub status: String,
+    pub dihitung_at: DateTime<Utc>,
 }
 
 #[derive(Serialize)]
-pub(super) struct AnalysisView {
+pub struct AnalysisView {
     #[serde(flatten)]
-    pub(super) header: Header,
-    pub(super) neraca: Option<BalanceSheetView>,
-    pub(super) laba_rugi: IncomeStatementView,
-    pub(super) repayment_capacity: Option<CapacityView>,
-    pub(super) aktiva_total: Decimal,
-    pub(super) pasiva_total: Decimal,
-    pub(super) selisih: Decimal,
-    pub(super) laba_bersih: Decimal,
+    pub header: Header,
+    pub neraca: Option<BalanceSheetView>,
+    pub laba_rugi: IncomeStatementView,
+    pub repayment_capacity: Option<CapacityView>,
+    pub aktiva_total: Decimal,
+    pub pasiva_total: Decimal,
+    pub selisih: Decimal,
+    pub laba_bersih: Decimal,
 }

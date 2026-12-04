@@ -2,15 +2,11 @@
 
 use super::*;
 
-pub(super) fn net_profit(a: &AggRow) -> Decimal {
+pub fn net_profit(a: &AggRow) -> Decimal {
     a.pendapatan_usaha + a.pendapatan_lainnya - a.biaya_usaha - a.biaya_rumah_tangga - a.pajak
 }
 
-pub(super) fn build_income_statement(
-    id: i64,
-    a: &AggRow,
-    items: Vec<ItemRow>,
-) -> IncomeStatementView {
+pub fn build_income_statement(id: i64, a: &AggRow, items: Vec<ItemRow>) -> IncomeStatementView {
     let total_revenue = a.pendapatan_usaha + a.pendapatan_lainnya;
     let total_expense = a.biaya_usaha + a.biaya_rumah_tangga;
     let gross_profit = total_revenue - total_expense;
@@ -29,7 +25,7 @@ pub(super) fn build_income_statement(
     }
 }
 
-pub(super) fn compute_balance_sheet(
+pub fn compute_balance_sheet(
     analysis_id: i64,
     n: &BalanceSheetRow,
     net_profit: Decimal,
@@ -84,17 +80,17 @@ pub(super) fn compute_balance_sheet(
     }
 }
 
-pub(super) struct CapacityCalc {
-    pub(super) total_angsuran_bulanan: Decimal,
-    pub(super) angsuran_tahunan: Decimal,
-    pub(super) laba_bersih: Decimal,
-    pub(super) penyusutan: Decimal,
-    pub(super) kapasitas_tahunan: Decimal,
-    pub(super) rasio: Option<Decimal>,
-    pub(super) status: &'static str,
+pub struct CapacityCalc {
+    pub total_angsuran_bulanan: Decimal,
+    pub angsuran_tahunan: Decimal,
+    pub laba_bersih: Decimal,
+    pub penyusutan: Decimal,
+    pub kapasitas_tahunan: Decimal,
+    pub rasio: Option<Decimal>,
+    pub status: &'static str,
 }
 
-pub(super) fn compute_capacity(
+pub fn compute_capacity(
     net_profit: Decimal,
     depreciation: Decimal,
     monthly_installment: Decimal,
