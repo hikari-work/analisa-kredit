@@ -1,0 +1,12 @@
+/target
+/web/node_modules
+/web/dist
+/data
+.env
+*.dump
+*.har
+.idea/
+/SPEC
+CLAUDE.md
+/.claude
+/scripts
