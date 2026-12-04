@@ -26,6 +26,12 @@ use self::rows::*;
 mod params;
 use self::params::*;
 
+pub use self::params::{optional, parse_date, required};
+pub use self::rows::{
+    AuditRow, Bootstrap, Cached, CollateralKindRow, DOMAINS, IdName, RefRow, ReportRow, SearchRow,
+    is_domain,
+};
+
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/api/v1/ref/wilayah/provinsi", get(province))
@@ -42,18 +48,4 @@ pub fn router() -> Router<AppState> {
         .route("/api/v1/ref/unit", get(unit))
         .route("/api/v1/audit", get(audit_log))
         .route("/api/v1/ref/opsi/{domain}", get(options))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn domain_whitelist_is_closed() {
-        assert_eq!(DOMAINS.len(), 39);
-        assert!(is_domain("agama"));
-        assert!(is_domain("jenis_laporan"));
-        assert!(!is_domain("kategori_debitur"));
-        assert!(!is_domain(""));
-    }
 }

@@ -2,7 +2,7 @@
 
 use super::*;
 
-pub(super) const DOMAINS: [&str; 39] = [
+pub const DOMAINS: [&str; 39] = [
     "jenis_id",
     "jenis_kelamin",
     "status_perkawinan",
@@ -44,11 +44,11 @@ pub(super) const DOMAINS: [&str; 39] = [
     "jenis_laporan",
 ];
 
-pub(super) fn is_domain(d: &str) -> bool {
+pub fn is_domain(d: &str) -> bool {
     DOMAINS.contains(&d)
 }
 
-pub(super) struct Cached<T>(pub(super) T);
+pub struct Cached<T>(pub T);
 
 impl<T: Serialize> IntoResponse for Cached<T> {
     fn into_response(self) -> Response {
@@ -62,38 +62,38 @@ impl<T: Serialize> IntoResponse for Cached<T> {
 }
 
 #[derive(Serialize, sqlx::FromRow)]
-pub(super) struct RefRow {
-    pub(super) kode: String,
-    pub(super) nama: String,
+pub struct RefRow {
+    pub kode: String,
+    pub nama: String,
 }
 
 #[derive(Serialize, sqlx::FromRow)]
-pub(super) struct IdName {
-    pub(super) id: String,
-    pub(super) nama: String,
+pub struct IdName {
+    pub id: String,
+    pub nama: String,
 }
 
 #[derive(Serialize, sqlx::FromRow)]
-pub(super) struct SearchRow {
-    pub(super) kode: String,
-    pub(super) nama: String,
-    pub(super) jenis: String,
+pub struct SearchRow {
+    pub kode: String,
+    pub nama: String,
+    pub jenis: String,
 }
 
 #[derive(Serialize, sqlx::FromRow)]
-pub(super) struct ReportRow {
-    pub(super) kode: String,
-    pub(super) jenis: i16,
-    pub(super) nama: String,
-    pub(super) template_key: Option<String>,
-    pub(super) page_breaks: serde_json::Value,
+pub struct ReportRow {
+    pub kode: String,
+    pub jenis: i16,
+    pub nama: String,
+    pub template_key: Option<String>,
+    pub page_breaks: serde_json::Value,
 }
 
 #[derive(Serialize, sqlx::FromRow)]
-pub(super) struct CollateralKindRow {
-    pub(super) kode: String,
-    pub(super) nama: String,
-    pub(super) kelompok: String,
+pub struct CollateralKindRow {
+    pub kode: String,
+    pub nama: String,
+    pub kelompok: String,
 }
 
 #[derive(sqlx::FromRow)]
@@ -104,23 +104,23 @@ pub(super) struct OptionRow {
 }
 
 #[derive(Serialize, sqlx::FromRow)]
-pub(super) struct AuditRow {
-    pub(super) id: i64,
-    pub(super) aktor: String,
-    pub(super) aksi: String,
-    pub(super) entitas: String,
-    pub(super) entitas_id: Option<String>,
-    pub(super) perubahan: Option<serde_json::Value>,
-    pub(super) created_at: DateTime<Utc>,
+pub struct AuditRow {
+    pub id: i64,
+    pub aktor: String,
+    pub aksi: String,
+    pub entitas: String,
+    pub entitas_id: Option<String>,
+    pub perubahan: Option<serde_json::Value>,
+    pub created_at: DateTime<Utc>,
 }
 
 #[derive(Serialize)]
-pub(super) struct Bootstrap {
-    pub(super) kantor: Vec<RefRow>,
-    pub(super) ljk: Vec<RefRow>,
-    pub(super) sektor_ekonomi: Vec<RefRow>,
-    pub(super) lokasi_proyek: Vec<RefRow>,
-    pub(super) jenis_agunan: Vec<CollateralKindRow>,
-    pub(super) laporan: Vec<ReportRow>,
-    pub(super) opsi: BTreeMap<String, Vec<RefRow>>,
+pub struct Bootstrap {
+    pub kantor: Vec<RefRow>,
+    pub ljk: Vec<RefRow>,
+    pub sektor_ekonomi: Vec<RefRow>,
+    pub lokasi_proyek: Vec<RefRow>,
+    pub jenis_agunan: Vec<CollateralKindRow>,
+    pub laporan: Vec<ReportRow>,
+    pub opsi: BTreeMap<String, Vec<RefRow>>,
 }
