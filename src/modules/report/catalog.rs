@@ -3,10 +3,10 @@
 use super::*;
 
 #[derive(Serialize, Deserialize, Clone)]
-pub(super) struct PageBreak {
-    pub(super) field: String,
-    pub(super) label: String,
-    pub(super) kind: String,
+pub struct PageBreak {
+    pub field: String,
+    pub label: String,
+    pub kind: String,
 }
 
 #[derive(sqlx::FromRow)]
@@ -19,27 +19,27 @@ pub(super) struct ReportDbRow {
 }
 
 #[derive(Serialize)]
-pub(super) struct Catalog {
-    pub(super) jenis: Vec<CatalogKind>,
+pub struct Catalog {
+    pub jenis: Vec<CatalogKind>,
 }
 
 #[derive(Serialize)]
-pub(super) struct CatalogKind {
-    pub(super) jenis: &'static str,
-    pub(super) legacy_id: i16,
-    pub(super) nama: &'static str,
-    pub(super) laporan: Vec<CatalogItem>,
+pub struct CatalogKind {
+    pub jenis: &'static str,
+    pub legacy_id: i16,
+    pub nama: &'static str,
+    pub laporan: Vec<CatalogItem>,
 }
 
 #[derive(Serialize)]
-pub(super) struct CatalogItem {
-    pub(super) kode: i16,
-    pub(super) nama: String,
-    pub(super) template_key: Option<String>,
-    pub(super) page_breaks: Vec<PageBreak>,
+pub struct CatalogItem {
+    pub kode: i16,
+    pub nama: String,
+    pub template_key: Option<String>,
+    pub page_breaks: Vec<PageBreak>,
 }
 
-pub(super) fn kind_meta(kind: i16) -> Option<(&'static str, &'static str)> {
+pub fn kind_meta(kind: i16) -> Option<(&'static str, &'static str)> {
     match kind {
         1 => Some(("ANALISA", "Analisa")),
         2 => Some(("LEGALITAS", "Legalitas")),
@@ -48,7 +48,7 @@ pub(super) fn kind_meta(kind: i16) -> Option<(&'static str, &'static str)> {
     }
 }
 
-pub(super) fn normalize_kind(input: &str) -> Option<i16> {
+pub fn normalize_kind(input: &str) -> Option<i16> {
     match input.trim().to_ascii_uppercase().as_str() {
         "1" | "ANALISA" => Some(1),
         "2" | "LEGALITAS" => Some(2),
@@ -57,7 +57,7 @@ pub(super) fn normalize_kind(input: &str) -> Option<i16> {
     }
 }
 
-pub(super) fn value_kind(v: &Value) -> Option<i16> {
+pub fn value_kind(v: &Value) -> Option<i16> {
     match v {
         Value::String(s) => normalize_kind(s),
         Value::Number(n) => n
@@ -68,7 +68,7 @@ pub(super) fn value_kind(v: &Value) -> Option<i16> {
     }
 }
 
-pub(super) fn value_code(v: &Value) -> Option<String> {
+pub fn value_code(v: &Value) -> Option<String> {
     match v {
         Value::String(s) => Some(s.trim().to_string()).filter(|s| !s.is_empty()),
         Value::Number(n) => Some(n.to_string()),
@@ -76,10 +76,7 @@ pub(super) fn value_code(v: &Value) -> Option<String> {
     }
 }
 
-pub(super) fn resolve_page_breaks(
-    input: &[String],
-    allowed: &[PageBreak],
-) -> ApiResult<Vec<String>> {
+pub fn resolve_page_breaks(input: &[String], allowed: &[PageBreak]) -> ApiResult<Vec<String>> {
     let allowed: Vec<&str> = allowed.iter().map(|p| p.field.as_str()).collect();
     let mut out: Vec<String> = Vec::new();
     for raw in input {
@@ -102,7 +99,7 @@ pub(super) fn resolve_page_breaks(
     Ok(out)
 }
 
-pub(super) fn selected_from_query(q: &HashMap<String, String>) -> Vec<String> {
+pub fn selected_from_query(q: &HashMap<String, String>) -> Vec<String> {
     let mut picked: Vec<(u32, String)> = q
         .iter()
         .filter(|(k, v)| v.eq_ignore_ascii_case("y") && k.starts_with("pb"))
@@ -115,7 +112,7 @@ pub(super) fn selected_from_query(q: &HashMap<String, String>) -> Vec<String> {
     picked.into_iter().map(|(_, k)| k).collect()
 }
 
-pub(super) fn sanitize_filename(s: &str) -> String {
+pub fn sanitize_filename(s: &str) -> String {
     let cleaned: String = s
         .chars()
         .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
@@ -127,7 +124,7 @@ pub(super) fn sanitize_filename(s: &str) -> String {
     }
 }
 
-pub(super) fn required_nik(value: Option<String>, field: &str, digits: usize) -> ApiResult<String> {
+pub fn required_nik(value: Option<String>, field: &str, digits: usize) -> ApiResult<String> {
     let s = value
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
@@ -141,7 +138,7 @@ pub(super) fn required_nik(value: Option<String>, field: &str, digits: usize) ->
     Ok(s)
 }
 
-pub(super) fn required_credit(value: Option<String>) -> ApiResult<String> {
+pub fn required_credit(value: Option<String>) -> ApiResult<String> {
     value
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
