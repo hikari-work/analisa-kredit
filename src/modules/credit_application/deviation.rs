@@ -23,14 +23,14 @@ pub(super) async fn list_deviations(
     Ok(Json(deviation_rows(&st, &id).await?))
 }
 
-pub(super) struct DeviationInput {
-    pub(super) penyimpangan: String,
-    pub(super) ketentuan: String,
-    pub(super) dasar_pertimbangan: String,
-    pub(super) urut: i16,
+pub struct DeviationInput {
+    pub penyimpangan: String,
+    pub ketentuan: String,
+    pub dasar_pertimbangan: String,
+    pub urut: i16,
 }
 
-pub(super) fn parse_deviation(
+pub fn parse_deviation(
     m: &Map<String, Value>,
     partial: bool,
     current: Option<&Deviation>,

@@ -27,9 +27,8 @@ mod parse;
 use self::parse::*;
 mod model;
 use self::model::*;
-mod validation;
-use self::validation::*;
 mod list;
+mod validation;
 use self::list::*;
 mod create;
 use self::create::*;
@@ -47,6 +46,17 @@ mod deviation;
 use self::deviation::*;
 mod calculation;
 use self::calculation::*;
+
+pub use self::calculation::{InstallmentResponse, query_int, query_money};
+pub use self::deviation::{DeviationInput, parse_deviation};
+pub use self::model::{CreditApplication, Deviation, Summary, blank, diff};
+pub use self::parse::{
+    bad, date_of, money, opt_date, opt_money, opt_small, opt_text, optional, req_text, small, take,
+};
+pub use self::rules::{
+    PERCENT_MAX, STATUSES, ensure_scope, is_legal_transition, money_ok, new_id, valid_status,
+};
+pub use self::validation::{apply_body, recompute, validate};
 
 pub fn router() -> Router<AppState> {
     Router::new()
@@ -77,34 +87,4 @@ pub fn router() -> Router<AppState> {
             "/api/v1/deviasi/{id}",
             axum::routing::patch(update_deviation).delete(delete_deviation),
         )
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn credit_id_is_18_digit_office_datetime() {
-        let at = DateTime::parse_from_rfc3339("2026-07-15T16:58:02+07:00").unwrap();
-        let id = new_id("1075", &at);
-        assert_eq!(id, "107520260715165802");
-        assert_eq!(id.len(), 18);
-        assert!(id.bytes().all(|b| b.is_ascii_digit()));
-    }
-
-    #[test]
-    fn status_transitions_match_spec() {
-        assert!(is_legal_transition("DIAJUKAN", "PERSETUJUAN_KOMITE"));
-        assert!(is_legal_transition("DIAJUKAN", "DITOLAK"));
-        assert!(is_legal_transition("PERSETUJUAN_KOMITE", "REALISASI"));
-        assert!(is_legal_transition("DRAFT", "BATAL"));
-        assert!(is_legal_transition("DIAJUKAN", "BATAL"));
-
-        assert!(!is_legal_transition("DRAFT", "DIAJUKAN"));
-        assert!(!is_legal_transition("DRAFT", "REALISASI"));
-        assert!(!is_legal_transition("PERSETUJUAN_KOMITE", "DITOLAK"));
-        assert!(!is_legal_transition("DITOLAK", "DIAJUKAN"));
-        assert!(!is_legal_transition("REALISASI", "BATAL"));
-        assert!(!is_legal_transition("DIAJUKAN", "DRAFT"));
-    }
 }

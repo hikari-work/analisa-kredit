@@ -2,7 +2,7 @@
 
 use super::*;
 
-pub(super) fn validate(p: &CreditApplication, positive_credit_limit: bool) -> ApiResult<()> {
+pub fn validate(p: &CreditApplication, positive_credit_limit: bool) -> ApiResult<()> {
     if !matches!(p.status_pinjaman, 1 | 2 | 3 | 5) {
         return Err(bad("status_pinjaman", "harus 1, 2, 3, atau 5"));
     }
@@ -149,7 +149,7 @@ pub(super) fn validate(p: &CreditApplication, positive_credit_limit: bool) -> Ap
     Ok(())
 }
 
-pub(super) fn apply_body(
+pub fn apply_body(
     m: &Map<String, Value>,
     p: &mut CreditApplication,
     partial: bool,
@@ -251,7 +251,7 @@ pub(super) fn apply_body(
     Ok(())
 }
 
-pub(super) fn recompute(p: &mut CreditApplication) {
+pub fn recompute(p: &mut CreditApplication) {
     p.nominal_provisi = compute_provision(p.plafon, p.provisi);
     let a = compute_installment(
         p.plafon,
