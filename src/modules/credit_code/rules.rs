@@ -2,7 +2,7 @@
 
 use super::*;
 
-pub(super) fn validate(v: &CreditCodeInput) -> Vec<(&'static str, String)> {
+pub fn validate(v: &CreditCodeInput) -> Vec<(&'static str, String)> {
     let mut e: Vec<(&'static str, String)> = Vec::new();
 
     let required = [

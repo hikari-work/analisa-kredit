@@ -2,38 +2,38 @@
 
 use super::*;
 
-pub(super) const WRITE_ROLES: [&str; 1] = ["ANALIS"];
+pub const WRITE_ROLES: [&str; 1] = ["ANALIS"];
 
 #[derive(Serialize, sqlx::FromRow)]
-pub(super) struct RefRow {
-    pub(super) kode: String,
-    pub(super) nama: String,
+pub struct RefRow {
+    pub kode: String,
+    pub nama: String,
 }
 
 #[derive(Serialize)]
-pub(super) struct CreditCodeInput {
-    pub(super) kategori_debitur: String,
-    pub(super) jenis_kredit: String,
-    pub(super) sifat_kredit: String,
-    pub(super) jenis_penggunaan: String,
-    pub(super) orientasi_penggunaan: String,
-    pub(super) sektor_ekonomi: String,
-    pub(super) lokasi_proyek: String,
-    pub(super) nilai_proyek: Option<Decimal>,
-    pub(super) jenis_suku_bunga: String,
-    pub(super) jenis_laporan_agunan: String,
-    pub(super) skim_akad_kredit: String,
-    pub(super) kredit_program: String,
-    pub(super) golongan_penjamin: String,
-    pub(super) bmpk: String,
-    pub(super) golongan_nasabah: String,
-    pub(super) cara_restruk: Option<String>,
-    pub(super) frekuensi_restruk: Option<i16>,
-    pub(super) awal_restruk: Option<NaiveDate>,
-    pub(super) akhir_restruk: Option<NaiveDate>,
+pub struct CreditCodeInput {
+    pub kategori_debitur: String,
+    pub jenis_kredit: String,
+    pub sifat_kredit: String,
+    pub jenis_penggunaan: String,
+    pub orientasi_penggunaan: String,
+    pub sektor_ekonomi: String,
+    pub lokasi_proyek: String,
+    pub nilai_proyek: Option<Decimal>,
+    pub jenis_suku_bunga: String,
+    pub jenis_laporan_agunan: String,
+    pub skim_akad_kredit: String,
+    pub kredit_program: String,
+    pub golongan_penjamin: String,
+    pub bmpk: String,
+    pub golongan_nasabah: String,
+    pub cara_restruk: Option<String>,
+    pub frekuensi_restruk: Option<i16>,
+    pub awal_restruk: Option<NaiveDate>,
+    pub akhir_restruk: Option<NaiveDate>,
 }
 
-pub(super) fn text(m: &mut Map<String, Value>, field: &str) -> String {
+pub fn text(m: &mut Map<String, Value>, field: &str) -> String {
     match m.remove(field) {
         Some(Value::String(s)) => s.trim().to_string(),
         Some(Value::Number(n)) => n.to_string(),
@@ -41,18 +41,14 @@ pub(super) fn text(m: &mut Map<String, Value>, field: &str) -> String {
     }
 }
 
-pub(super) fn opt_text(m: &mut Map<String, Value>, field: &str) -> Option<String> {
+pub fn opt_text(m: &mut Map<String, Value>, field: &str) -> Option<String> {
     let s = text(m, field);
     if s.is_empty() { None } else { Some(s) }
 }
 
-pub(super) type Errors = Vec<(&'static str, String)>;
+pub type Errors = Vec<(&'static str, String)>;
 
-pub(super) fn opt_i16(
-    m: &mut Map<String, Value>,
-    field: &'static str,
-    errs: &mut Errors,
-) -> Option<i16> {
+pub fn opt_i16(m: &mut Map<String, Value>, field: &'static str, errs: &mut Errors) -> Option<i16> {
     let raw = match m.remove(field) {
         None | Some(Value::Null) => return None,
         Some(Value::Number(n)) => n.to_string(),
@@ -72,7 +68,7 @@ pub(super) fn opt_i16(
     }
 }
 
-pub(super) fn opt_date(
+pub fn opt_date(
     m: &mut Map<String, Value>,
     field: &'static str,
     errs: &mut Errors,
@@ -95,7 +91,7 @@ pub(super) fn opt_date(
     }
 }
 
-pub(super) fn opt_decimal(
+pub fn opt_decimal(
     m: &mut Map<String, Value>,
     field: &'static str,
     errs: &mut Errors,
@@ -119,7 +115,7 @@ pub(super) fn opt_decimal(
     }
 }
 
-pub(super) fn parse_body(mut m: Map<String, Value>) -> (CreditCodeInput, Errors) {
+pub fn parse_body(mut m: Map<String, Value>) -> (CreditCodeInput, Errors) {
     let mut errs = Errors::new();
     let input = CreditCodeInput {
         kategori_debitur: text(&mut m, "kategori_debitur"),
