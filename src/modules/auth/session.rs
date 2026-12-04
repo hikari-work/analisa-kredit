@@ -45,7 +45,7 @@ impl UserRow {
     }
 }
 
-pub(super) fn cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
+pub fn cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
     headers
         .get(header::COOKIE)?
         .to_str()
@@ -56,7 +56,7 @@ pub(super) fn cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> 
         .map(|(_, v)| v)
 }
 
-pub(super) fn set_cookie(name: &str, value: &str, http_only: bool, max_age: i64) -> String {
+pub fn set_cookie(name: &str, value: &str, http_only: bool, max_age: i64) -> String {
     let path = if name == RT_COOKIE { COOKIE_PATH } else { "/" };
     format!(
         "{name}={value}; Path={path}; Max-Age={max_age}; SameSite=Strict; Secure{}",
@@ -64,21 +64,21 @@ pub(super) fn set_cookie(name: &str, value: &str, http_only: bool, max_age: i64)
     )
 }
 
-pub(super) fn clear_cookie(name: &str, http_only: bool) -> String {
+pub fn clear_cookie(name: &str, http_only: bool) -> String {
     set_cookie(name, "", http_only, 0)
 }
 
-pub(super) fn random_token() -> String {
+pub fn random_token() -> String {
     let mut bytes = [0u8; 32];
     rand::rngs::OsRng.fill_bytes(&mut bytes);
     URL_SAFE_NO_PAD.encode(bytes)
 }
 
-pub(super) fn sha256(token: &str) -> Vec<u8> {
+pub fn sha256(token: &str) -> Vec<u8> {
     Sha256::digest(token.as_bytes()).to_vec()
 }
 
-pub(super) fn origin_ok(st: &AppState, headers: &HeaderMap) -> bool {
+pub fn origin_ok(st: &AppState, headers: &HeaderMap) -> bool {
     let origin = headers.get(header::ORIGIN).and_then(|v| v.to_str().ok());
     let from_referer = || {
         headers
@@ -97,7 +97,7 @@ pub(super) fn origin_ok(st: &AppState, headers: &HeaderMap) -> bool {
     }
 }
 
-pub(super) fn csrf_ok(headers: &HeaderMap) -> bool {
+pub fn csrf_ok(headers: &HeaderMap) -> bool {
     match (
         headers.get("x-csrf-token").and_then(|v| v.to_str().ok()),
         cookie(headers, CSRF_COOKIE),
@@ -107,7 +107,7 @@ pub(super) fn csrf_ok(headers: &HeaderMap) -> bool {
     }
 }
 
-pub(super) fn login_response(token: String, u: &UserSummary) -> LoginResponse {
+pub fn login_response(token: String, u: &UserSummary) -> LoginResponse {
     LoginResponse {
         access_token: token,
         token_type: "Bearer",
@@ -123,7 +123,7 @@ pub(super) fn login_response(token: String, u: &UserSummary) -> LoginResponse {
     }
 }
 
-pub(super) fn attach_cookies(resp: Response, rt: Option<&str>, csrf: Option<&str>) -> Response {
+pub fn attach_cookies(resp: Response, rt: Option<&str>, csrf: Option<&str>) -> Response {
     let mut resp = resp;
     if let Some(rt) = rt
         && let Ok(v) = HeaderValue::from_str(&set_cookie(RT_COOKIE, rt, true, REFRESH_TTL))
@@ -138,7 +138,7 @@ pub(super) fn attach_cookies(resp: Response, rt: Option<&str>, csrf: Option<&str
     resp
 }
 
-pub(super) fn clear_cookies(resp: Response) -> Response {
+pub fn clear_cookies(resp: Response) -> Response {
     let mut resp = resp;
     for c in [
         clear_cookie(RT_COOKIE, true),
@@ -151,7 +151,7 @@ pub(super) fn clear_cookies(resp: Response) -> Response {
     resp
 }
 
-pub(super) fn rate_key(prefix: &str, headers: &HeaderMap, user: &str) -> String {
+pub fn rate_key(prefix: &str, headers: &HeaderMap, user: &str) -> String {
     format!(
         "{prefix}:{}:{user}",
         audit::client_ip(headers).unwrap_or_else(|| "-".into())
