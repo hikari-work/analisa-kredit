@@ -2,7 +2,7 @@
 
 use super::*;
 
-pub(super) const READ_ROLES: [&str; 8] = [
+pub const READ_ROLES: [&str; 8] = [
     "AO",
     "ANALIS",
     "KOMITE",
@@ -12,17 +12,17 @@ pub(super) const READ_ROLES: [&str; 8] = [
     "DIREKTUR_UTAMA",
     "AUDITOR",
 ];
-pub(super) const WRITE_ROLES: [&str; 1] = ["AO"];
+pub const WRITE_ROLES: [&str; 1] = ["AO"];
 
-pub(super) fn bad(field: &str, msg: &str) -> ApiError {
+pub fn bad(field: &str, msg: &str) -> ApiError {
     ApiError::validation(format!("{field} {msg}.")).field(field, msg)
 }
 
-pub(super) fn valid_cif(s: &str) -> bool {
+pub fn valid_cif(s: &str) -> bool {
     s.len() == 16 && s.bytes().all(|b| b.is_ascii_digit())
 }
 
-pub(super) fn text(v: Value, field: &str) -> ApiResult<String> {
+pub fn text(v: Value, field: &str) -> ApiResult<String> {
     match v {
         Value::String(s) => Ok(s.trim().to_string()),
         Value::Number(n) => Ok(n.to_string()),
@@ -30,7 +30,7 @@ pub(super) fn text(v: Value, field: &str) -> ApiResult<String> {
     }
 }
 
-pub(super) fn req_text(v: Value, field: &str) -> ApiResult<String> {
+pub fn req_text(v: Value, field: &str) -> ApiResult<String> {
     let s = text(v, field)?;
     if s.is_empty() {
         return Err(bad(field, "wajib diisi"));
@@ -38,7 +38,7 @@ pub(super) fn req_text(v: Value, field: &str) -> ApiResult<String> {
     Ok(s)
 }
 
-pub(super) fn take(m: &mut Map<String, Value>, field: &str) -> ApiResult<Value> {
+pub fn take(m: &mut Map<String, Value>, field: &str) -> ApiResult<Value> {
     m.remove(field).ok_or_else(|| bad(field, "wajib diisi"))
 }
 
@@ -61,12 +61,12 @@ pub(super) async fn ensure_credit(st: &AppState, id_kredit: &str) -> ApiResult<(
         .ok_or_else(|| ApiError::not_found("Permohonan tidak ditemukan."))
 }
 
-pub(super) struct PendampingData {
-    pub(super) debitur_cif: String,
-    pub(super) pendamping_cif: String,
+pub struct PendampingData {
+    pub debitur_cif: String,
+    pub pendamping_cif: String,
 }
 
-pub(super) fn parse_pendamping(cif: &str, mut m: Map<String, Value>) -> ApiResult<PendampingData> {
+pub fn parse_pendamping(cif: &str, mut m: Map<String, Value>) -> ApiResult<PendampingData> {
     if !valid_cif(cif) {
         return Err(bad("cif", "harus 16 digit"));
     }
@@ -83,16 +83,13 @@ pub(super) fn parse_pendamping(cif: &str, mut m: Map<String, Value>) -> ApiResul
     })
 }
 
-pub(super) struct PenjaminData {
-    pub(super) id_kredit: String,
-    pub(super) cif_penjamin: String,
-    pub(super) nilai_jaminan: Decimal,
+pub struct PenjaminData {
+    pub id_kredit: String,
+    pub cif_penjamin: String,
+    pub nilai_jaminan: Decimal,
 }
 
-pub(super) fn parse_penjamin(
-    id_kredit: &str,
-    mut m: Map<String, Value>,
-) -> ApiResult<PenjaminData> {
+pub fn parse_penjamin(id_kredit: &str, mut m: Map<String, Value>) -> ApiResult<PenjaminData> {
     if id_kredit.trim().is_empty() {
         return Err(bad("id_kredit", "wajib diisi"));
     }

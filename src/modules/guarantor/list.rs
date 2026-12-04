@@ -3,33 +3,33 @@
 use super::*;
 
 #[derive(Deserialize)]
-pub(super) struct ListQuery {
-    pub(super) q: Option<String>,
-    pub(super) limit: Option<i64>,
+pub struct ListQuery {
+    pub q: Option<String>,
+    pub limit: Option<i64>,
 }
 
 #[derive(Serialize)]
-pub(super) struct SearchItem {
-    pub(super) id: String,
-    pub(super) text: String,
-    pub(super) detail: String,
+pub struct SearchItem {
+    pub id: String,
+    pub text: String,
+    pub detail: String,
 }
 
 #[derive(sqlx::FromRow)]
-pub(super) struct SearchRow {
-    pub(super) cif: String,
-    pub(super) nama_sesuai_id: String,
-    pub(super) alamat: Option<String>,
-    pub(super) rt: String,
-    pub(super) rw: String,
-    pub(super) desa: Option<String>,
-    pub(super) kecamatan: Option<String>,
-    pub(super) kabupaten: Option<String>,
-    pub(super) provinsi: Option<String>,
+pub struct SearchRow {
+    pub cif: String,
+    pub nama_sesuai_id: String,
+    pub alamat: Option<String>,
+    pub rt: String,
+    pub rw: String,
+    pub desa: Option<String>,
+    pub kecamatan: Option<String>,
+    pub kabupaten: Option<String>,
+    pub provinsi: Option<String>,
 }
 
 impl SearchRow {
-    pub(super) fn detail(&self) -> String {
+    pub fn detail(&self) -> String {
         let mut parts: Vec<String> = Vec::new();
         let mut push = |v: Option<&str>, prefix: &str| {
             if let Some(v) = v

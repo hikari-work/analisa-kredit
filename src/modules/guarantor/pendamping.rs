@@ -3,31 +3,31 @@
 use super::*;
 
 #[derive(sqlx::FromRow)]
-pub(super) struct PendampingRow {
-    pub(super) debitur_cif: String,
-    pub(super) pendamping_cif: String,
-    pub(super) nama_sesuai_id: String,
-    pub(super) alamat: Option<String>,
-    pub(super) rt: String,
-    pub(super) rw: String,
-    pub(super) desa: Option<String>,
-    pub(super) kecamatan: Option<String>,
-    pub(super) kabupaten: Option<String>,
-    pub(super) provinsi: Option<String>,
-    pub(super) created_at: DateTime<Utc>,
+pub struct PendampingRow {
+    pub debitur_cif: String,
+    pub pendamping_cif: String,
+    pub nama_sesuai_id: String,
+    pub alamat: Option<String>,
+    pub rt: String,
+    pub rw: String,
+    pub desa: Option<String>,
+    pub kecamatan: Option<String>,
+    pub kabupaten: Option<String>,
+    pub provinsi: Option<String>,
+    pub created_at: DateTime<Utc>,
 }
 
 #[derive(Serialize)]
-pub(super) struct PendampingItem {
-    pub(super) debitur_cif: String,
-    pub(super) pendamping_cif: String,
-    pub(super) nama_sesuai_id: String,
-    pub(super) detail: String,
-    pub(super) created_at: DateTime<Utc>,
+pub struct PendampingItem {
+    pub debitur_cif: String,
+    pub pendamping_cif: String,
+    pub nama_sesuai_id: String,
+    pub detail: String,
+    pub created_at: DateTime<Utc>,
 }
 
 impl PendampingRow {
-    fn detail(&self) -> String {
+    pub fn detail(&self) -> String {
         let mut parts: Vec<String> = Vec::new();
         let mut push = |v: Option<&str>, prefix: &str| {
             if let Some(v) = v
@@ -46,7 +46,7 @@ impl PendampingRow {
         parts.join(" ")
     }
 
-    fn into_item(self) -> PendampingItem {
+    pub fn into_item(self) -> PendampingItem {
         PendampingItem {
             detail: self.detail(),
             debitur_cif: self.debitur_cif,
