@@ -3,14 +3,14 @@
 use super::*;
 
 #[derive(Deserialize)]
-pub(super) struct ListQuery {
-    pub(super) id_kredit: Option<String>,
-    pub(super) id_debitur: Option<String>,
-    pub(super) page: Option<i64>,
-    pub(super) per_page: Option<i64>,
+pub struct ListQuery {
+    pub id_kredit: Option<String>,
+    pub id_debitur: Option<String>,
+    pub page: Option<i64>,
+    pub per_page: Option<i64>,
 }
 
-pub(super) fn non_empty(v: Option<String>) -> Option<String> {
+pub fn non_empty(v: Option<String>) -> Option<String> {
     v.map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
 }
 

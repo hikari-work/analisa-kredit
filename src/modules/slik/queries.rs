@@ -10,34 +10,34 @@ pub(super) const ITEM_COLS: &str = "s.id, s.cif, s.id_kredit, s.status_milik, s.
     FROM slik s JOIN ref_ljk l ON l.kode = s.kode_ljk";
 
 #[derive(Serialize, sqlx::FromRow)]
-pub(super) struct SlikItem {
-    pub(super) id: i64,
-    pub(super) cif: String,
-    pub(super) id_kredit: Option<String>,
-    pub(super) status_milik: String,
-    pub(super) nama_pemilik: String,
-    pub(super) kode_ljk: String,
-    pub(super) ljk_nama: String,
-    pub(super) nomor_pinjaman: Option<String>,
-    pub(super) sistem_angsuran: Option<String>,
-    pub(super) jangka_waktu: Option<i16>,
-    pub(super) kualitas: String,
-    pub(super) jenis_penggunaan: Option<String>,
+pub struct SlikItem {
+    pub id: i64,
+    pub cif: String,
+    pub id_kredit: Option<String>,
+    pub status_milik: String,
+    pub nama_pemilik: String,
+    pub kode_ljk: String,
+    pub ljk_nama: String,
+    pub nomor_pinjaman: Option<String>,
+    pub sistem_angsuran: Option<String>,
+    pub jangka_waktu: Option<i16>,
+    pub kualitas: String,
+    pub jenis_penggunaan: Option<String>,
     #[serde(serialize_with = "dec_ser::serialize")]
-    pub(super) plafon: Decimal,
+    pub plafon: Decimal,
     #[serde(serialize_with = "dec_ser::serialize")]
-    pub(super) bakidebet: Decimal,
+    pub bakidebet: Decimal,
     #[serde(serialize_with = "dec_ser::serialize")]
-    pub(super) tunggakan_bunga: Decimal,
+    pub tunggakan_bunga: Decimal,
     #[serde(serialize_with = "dec_ser::serialize")]
-    pub(super) tunggakan_pokok: Decimal,
+    pub tunggakan_pokok: Decimal,
     #[serde(serialize_with = "dec_ser::serialize")]
-    pub(super) total_angsuran: Decimal,
-    pub(super) status_permohonan: String,
-    pub(super) digabung: bool,
-    pub(super) keterangan: Option<String>,
-    pub(super) created_at: DateTime<Utc>,
-    pub(super) updated_at: DateTime<Utc>,
+    pub total_angsuran: Decimal,
+    pub status_permohonan: String,
+    pub digabung: bool,
+    pub keterangan: Option<String>,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
 }
 
 pub(super) async fn fetch_item(pool: &sqlx::PgPool, id: i64) -> ApiResult<SlikItem> {
@@ -72,7 +72,7 @@ pub(super) async fn ljk_exists(pool: &sqlx::PgPool, code: &str) -> ApiResult<boo
     )
 }
 
-pub(super) fn audit_payload(i: &SlikInput) -> Value {
+pub fn audit_payload(i: &SlikInput) -> Value {
     json!({
         "status_milik": i.status_milik,
         "nama_pemilik": i.nama_pemilik,
