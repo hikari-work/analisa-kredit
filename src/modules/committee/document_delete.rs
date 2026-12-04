@@ -2,7 +2,7 @@
 
 use super::*;
 
-pub(super) fn can_delete_document(user: &AuthUser, uploader: Uuid) -> bool {
+pub fn can_delete_document(user: &AuthUser, uploader: Uuid) -> bool {
     user.id == uploader
         || matches!(
             user.role.as_str(),

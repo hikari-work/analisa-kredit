@@ -19,8 +19,8 @@ use crate::shared::audit;
 use crate::shared::pagination::{List, PageParams};
 use crate::state::AppState;
 
-const NARRATIVE_MAX: usize = 10_000;
-const REQUIREMENT_MAX: usize = 5_000;
+pub const NARRATIVE_MAX: usize = 10_000;
+pub const REQUIREMENT_MAX: usize = 5_000;
 const RECOMMENDATION: [&str; 3] = ["LAYAK", "LAYAK_DENGAN_SYARAT", "TIDAK_LAYAK"];
 
 const COLS: &str = "cif, id_kredit, profile, watak, kemampuan, modal, agunan, \
@@ -28,11 +28,11 @@ const COLS: &str = "cif, id_kredit, profile, watak, kemampuan, modal, agunan, \
      skor_kondisi, skor_total, rekomendasi, syarat, catatan, created_by, \
      updated_by, created_at, updated_at";
 
-fn cif_valid(s: &str) -> bool {
+pub fn cif_valid(s: &str) -> bool {
     s.len() == 16 && s.bytes().all(|b| b.is_ascii_digit())
 }
 
-fn required_cif(cif: &str) -> ApiResult<()> {
+pub fn required_cif(cif: &str) -> ApiResult<()> {
     if cif_valid(cif) {
         Ok(())
     } else {
@@ -40,7 +40,7 @@ fn required_cif(cif: &str) -> ApiResult<()> {
     }
 }
 
-fn validate_narrative(v: Option<&str>, field: &str) -> ApiResult<String> {
+pub fn validate_narrative(v: Option<&str>, field: &str) -> ApiResult<String> {
     let s = v.map(str::trim).unwrap_or("");
     if s.is_empty() {
         return Err(
@@ -56,7 +56,7 @@ fn validate_narrative(v: Option<&str>, field: &str) -> ApiResult<String> {
     Ok(s.to_string())
 }
 
-fn validate_optional(v: Option<String>, field: &str, max: usize) -> ApiResult<Option<String>> {
+pub fn validate_optional(v: Option<String>, field: &str, max: usize) -> ApiResult<Option<String>> {
     let s = v.map(|x| x.trim().to_string()).filter(|x| !x.is_empty());
     match s {
         Some(s) if s.chars().count() > max => Err(ApiError::validation(format!(
@@ -67,7 +67,7 @@ fn validate_optional(v: Option<String>, field: &str, max: usize) -> ApiResult<Op
     }
 }
 
-fn validate_score(v: Option<i16>, field: &str) -> ApiResult<Option<i16>> {
+pub fn validate_score(v: Option<i16>, field: &str) -> ApiResult<Option<i16>> {
     match v {
         Some(n) if !(1..=5).contains(&n) => {
             Err(ApiError::validation(format!("{field} harus 1..5.")).field(field, "harus 1..5"))
@@ -76,7 +76,7 @@ fn validate_score(v: Option<i16>, field: &str) -> ApiResult<Option<i16>> {
     }
 }
 
-fn compute_total_score(
+pub fn compute_total_score(
     character: Option<i16>,
     capability: Option<i16>,
     capital: Option<i16>,
@@ -103,49 +103,49 @@ fn ser_score_opt<S: serde::Serializer>(v: &Option<Decimal>, s: S) -> Result<S::O
 }
 
 #[derive(sqlx::FromRow, Serialize)]
-struct FiveCAnalysisRow {
-    cif: String,
-    id_kredit: Option<String>,
-    profile: String,
-    watak: String,
-    kemampuan: String,
-    modal: String,
-    agunan: String,
-    kondisi_keuangan: String,
-    skor_watak: Option<i16>,
-    skor_kemampuan: Option<i16>,
-    skor_modal: Option<i16>,
-    skor_agunan: Option<i16>,
-    skor_kondisi: Option<i16>,
+pub struct FiveCAnalysisRow {
+    pub cif: String,
+    pub id_kredit: Option<String>,
+    pub profile: String,
+    pub watak: String,
+    pub kemampuan: String,
+    pub modal: String,
+    pub agunan: String,
+    pub kondisi_keuangan: String,
+    pub skor_watak: Option<i16>,
+    pub skor_kemampuan: Option<i16>,
+    pub skor_modal: Option<i16>,
+    pub skor_agunan: Option<i16>,
+    pub skor_kondisi: Option<i16>,
     #[serde(serialize_with = "ser_score_opt")]
-    skor_total: Option<Decimal>,
-    rekomendasi: Option<String>,
-    syarat: Option<String>,
-    catatan: Option<String>,
-    created_by: Uuid,
-    updated_by: Uuid,
-    created_at: DateTime<Utc>,
-    updated_at: DateTime<Utc>,
+    pub skor_total: Option<Decimal>,
+    pub rekomendasi: Option<String>,
+    pub syarat: Option<String>,
+    pub catatan: Option<String>,
+    pub created_by: Uuid,
+    pub updated_by: Uuid,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct PutBody {
-    id_kredit: Option<String>,
-    profile: Option<String>,
-    watak: Option<String>,
-    kemampuan: Option<String>,
-    modal: Option<String>,
-    agunan: Option<String>,
-    kondisi_keuangan: Option<String>,
-    skor_watak: Option<i16>,
-    skor_kemampuan: Option<i16>,
-    skor_modal: Option<i16>,
-    skor_agunan: Option<i16>,
-    skor_kondisi: Option<i16>,
-    rekomendasi: Option<String>,
-    syarat: Option<String>,
-    catatan: Option<String>,
+pub struct PutBody {
+    pub id_kredit: Option<String>,
+    pub profile: Option<String>,
+    pub watak: Option<String>,
+    pub kemampuan: Option<String>,
+    pub modal: Option<String>,
+    pub agunan: Option<String>,
+    pub kondisi_keuangan: Option<String>,
+    pub skor_watak: Option<i16>,
+    pub skor_kemampuan: Option<i16>,
+    pub skor_modal: Option<i16>,
+    pub skor_agunan: Option<i16>,
+    pub skor_kondisi: Option<i16>,
+    pub rekomendasi: Option<String>,
+    pub syarat: Option<String>,
+    pub catatan: Option<String>,
 }
 
 #[derive(sqlx::FromRow, Serialize)]
@@ -389,57 +389,4 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/api/v1/analisa-5c/{cif}", get(get_one).put(put_one))
         .route("/api/v1/analisa-5c/{cif}/histori", get(history))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn d(s: &str) -> Decimal {
-        s.parse().unwrap()
-    }
-
-    #[test]
-    fn total_score_weighted() {
-        assert_eq!(
-            compute_total_score(Some(4), Some(4), Some(3), Some(4), Some(3)),
-            Some(d("3.75"))
-        );
-        assert_eq!(
-            compute_total_score(Some(5), Some(5), Some(5), Some(5), Some(5)),
-            Some(d("5.00"))
-        );
-        assert_eq!(
-            compute_total_score(Some(1), Some(1), Some(1), Some(1), Some(1)),
-            Some(d("1.00"))
-        );
-    }
-
-    #[test]
-    fn total_score_needs_all_five() {
-        assert_eq!(
-            compute_total_score(Some(4), None, Some(3), Some(4), Some(3)),
-            None
-        );
-        assert_eq!(compute_total_score(None, None, None, None, None), None);
-    }
-
-    #[test]
-    fn narrative_trimmed_and_bounded() {
-        assert_eq!(validate_narrative(Some("  hi  "), "watak").unwrap(), "hi");
-        assert!(validate_narrative(Some("   "), "watak").is_err());
-        assert!(validate_narrative(None, "watak").is_err());
-        let max = "a".repeat(NARRATIVE_MAX);
-        assert!(validate_narrative(Some(max.as_str()), "watak").is_ok());
-        let over = "a".repeat(NARRATIVE_MAX + 1);
-        assert!(validate_narrative(Some(over.as_str()), "watak").is_err());
-    }
-
-    #[test]
-    fn score_range_checked() {
-        assert_eq!(validate_score(Some(1), "skor_watak").unwrap(), Some(1));
-        assert_eq!(validate_score(None, "skor_watak").unwrap(), None);
-        assert!(validate_score(Some(0), "skor_watak").is_err());
-        assert!(validate_score(Some(6), "skor_watak").is_err());
-    }
 }

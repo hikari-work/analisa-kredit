@@ -3,21 +3,21 @@
 use super::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Kind {
+pub enum Kind {
     Jpeg,
     Png,
     Pdf,
 }
 
 impl Kind {
-    pub(super) fn mime(self) -> &'static str {
+    pub fn mime(self) -> &'static str {
         match self {
             Kind::Jpeg => "image/jpeg",
             Kind::Png => "image/png",
             Kind::Pdf => "application/pdf",
         }
     }
-    pub(super) fn ext(self) -> &'static str {
+    pub fn ext(self) -> &'static str {
         match self {
             Kind::Jpeg => "jpg",
             Kind::Png => "png",
@@ -26,7 +26,7 @@ impl Kind {
     }
 }
 
-pub(super) fn sniff(bytes: &[u8]) -> Option<Kind> {
+pub fn sniff(bytes: &[u8]) -> Option<Kind> {
     if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
         Some(Kind::Jpeg)
     } else if bytes.starts_with(&[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) {
@@ -38,7 +38,7 @@ pub(super) fn sniff(bytes: &[u8]) -> Option<Kind> {
     }
 }
 
-pub(super) fn sha256_hex(bytes: &[u8]) -> String {
+pub fn sha256_hex(bytes: &[u8]) -> String {
     let digest = Sha256::digest(bytes);
     let mut out = String::with_capacity(64);
     for b in digest {
@@ -48,7 +48,7 @@ pub(super) fn sha256_hex(bytes: &[u8]) -> String {
     out
 }
 
-pub(super) fn safe_file_name(raw: Option<&str>, ext: &str) -> ApiResult<String> {
+pub fn safe_file_name(raw: Option<&str>, ext: &str) -> ApiResult<String> {
     let Some(raw) = raw else {
         return Ok(format!("berkas.{ext}"));
     };
@@ -68,7 +68,7 @@ pub(super) fn safe_file_name(raw: Option<&str>, ext: &str) -> ApiResult<String> 
     Ok(truncated)
 }
 
-pub(super) fn content_disposition(name: &str) -> HeaderValue {
+pub fn content_disposition(name: &str) -> HeaderValue {
     let safe: String = name
         .chars()
         .map(|c| {

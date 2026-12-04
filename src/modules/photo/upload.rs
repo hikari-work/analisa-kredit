@@ -34,12 +34,12 @@ pub(super) async fn parent_exists(st: &AppState, g: &Group) -> ApiResult<()> {
 }
 
 #[derive(Default)]
-pub(super) struct UploadParts {
-    pub(super) file: Option<Vec<u8>>,
-    pub(super) keterangan: Option<String>,
+pub struct UploadParts {
+    pub file: Option<Vec<u8>>,
+    pub keterangan: Option<String>,
 }
 
-pub(super) async fn read_multipart(mut mp: Multipart) -> ApiResult<UploadParts> {
+pub async fn read_multipart(mut mp: Multipart) -> ApiResult<UploadParts> {
     let mut parts = UploadParts::default();
     while let Some(field) = mp
         .next_field()

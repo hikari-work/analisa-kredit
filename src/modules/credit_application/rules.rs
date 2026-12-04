@@ -2,7 +2,7 @@
 
 use super::*;
 
-pub(super) const STATUSES: [&str; 6] = [
+pub const STATUSES: [&str; 6] = [
     "DRAFT",
     "DIAJUKAN",
     "PERSETUJUAN_KOMITE",
@@ -11,17 +11,17 @@ pub(super) const STATUSES: [&str; 6] = [
     "BATAL",
 ];
 
-pub(super) fn valid_status(s: &str) -> bool {
+pub fn valid_status(s: &str) -> bool {
     STATUSES.contains(&s)
 }
 
-pub(super) const PERCENT_MAX: Decimal = Decimal::from_parts(999_999, 0, 0, false, 4);
+pub const PERCENT_MAX: Decimal = Decimal::from_parts(999_999, 0, 0, false, 4);
 
-pub(super) fn money_ok(v: Decimal) -> bool {
+pub fn money_ok(v: Decimal) -> bool {
     v >= Decimal::ZERO && v <= Decimal::from(crate::shared::money::MAX_MONEY)
 }
 
-pub(super) fn ensure_scope(user: &AuthUser, office_code: &str) -> ApiResult<()> {
+pub fn ensure_scope(user: &AuthUser, office_code: &str) -> ApiResult<()> {
     if user.can_see_office(office_code) {
         Ok(())
     } else {
@@ -34,11 +34,11 @@ pub(super) fn jakarta_now() -> DateTime<FixedOffset> {
     Utc::now().with_timezone(&off)
 }
 
-pub(super) fn new_id(office_code: &str, at: &DateTime<FixedOffset>) -> String {
+pub fn new_id(office_code: &str, at: &DateTime<FixedOffset>) -> String {
     format!("{}{}", office_code, at.format("%Y%m%d%H%M%S"))
 }
 
-pub(super) fn is_legal_transition(from: &str, to: &str) -> bool {
+pub fn is_legal_transition(from: &str, to: &str) -> bool {
     matches!(
         (from, to),
         ("DIAJUKAN", "PERSETUJUAN_KOMITE")

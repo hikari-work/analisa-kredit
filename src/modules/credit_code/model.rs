@@ -3,28 +3,28 @@
 use super::*;
 
 #[derive(Serialize, sqlx::FromRow)]
-pub(super) struct CreditCodeRow {
-    pub(super) kategori_debitur: String,
-    pub(super) jenis_kredit: String,
-    pub(super) sifat_kredit: String,
-    pub(super) jenis_penggunaan: String,
-    pub(super) orientasi_penggunaan: String,
-    pub(super) sektor_ekonomi: String,
-    pub(super) lokasi_proyek: String,
-    pub(super) nilai_proyek: Decimal,
-    pub(super) jenis_suku_bunga: String,
-    pub(super) jenis_laporan_agunan: String,
-    pub(super) skim_akad_kredit: String,
-    pub(super) kredit_program: String,
-    pub(super) golongan_penjamin: String,
-    pub(super) bmpk: String,
-    pub(super) golongan_nasabah: String,
-    pub(super) cara_restruk: Option<String>,
-    pub(super) frekuensi_restruk: Option<i16>,
-    pub(super) awal_restruk: Option<NaiveDate>,
-    pub(super) akhir_restruk: Option<NaiveDate>,
-    pub(super) updated_at: DateTime<Utc>,
-    pub(super) updated_by: Option<Uuid>,
+pub struct CreditCodeRow {
+    pub kategori_debitur: String,
+    pub jenis_kredit: String,
+    pub sifat_kredit: String,
+    pub jenis_penggunaan: String,
+    pub orientasi_penggunaan: String,
+    pub sektor_ekonomi: String,
+    pub lokasi_proyek: String,
+    pub nilai_proyek: Decimal,
+    pub jenis_suku_bunga: String,
+    pub jenis_laporan_agunan: String,
+    pub skim_akad_kredit: String,
+    pub kredit_program: String,
+    pub golongan_penjamin: String,
+    pub bmpk: String,
+    pub golongan_nasabah: String,
+    pub cara_restruk: Option<String>,
+    pub frekuensi_restruk: Option<i16>,
+    pub awal_restruk: Option<NaiveDate>,
+    pub akhir_restruk: Option<NaiveDate>,
+    pub updated_at: DateTime<Utc>,
+    pub updated_by: Option<Uuid>,
 }
 
 pub(super) const SELECT_CREDIT_CODE: &str = "\
@@ -59,34 +59,34 @@ pub(super) async fn ensure_credit(st: &AppState, credit_id: &str) -> ApiResult<(
 }
 
 #[derive(Serialize)]
-pub(super) struct CreditCodeResponse {
-    pub(super) exists: bool,
-    pub(super) id_kredit: String,
-    pub(super) kategori_debitur: Option<String>,
-    pub(super) jenis_kredit: Option<String>,
-    pub(super) sifat_kredit: Option<String>,
-    pub(super) jenis_penggunaan: Option<String>,
-    pub(super) orientasi_penggunaan: Option<String>,
-    pub(super) sektor_ekonomi: Option<String>,
-    pub(super) lokasi_proyek: Option<String>,
-    pub(super) nilai_proyek: Decimal,
-    pub(super) jenis_suku_bunga: Option<String>,
-    pub(super) jenis_laporan_agunan: Option<String>,
-    pub(super) skim_akad_kredit: Option<String>,
-    pub(super) kredit_program: Option<String>,
-    pub(super) golongan_penjamin: Option<String>,
-    pub(super) bmpk: Option<String>,
-    pub(super) golongan_nasabah: Option<String>,
-    pub(super) cara_restruk: Option<String>,
-    pub(super) frekuensi_restruk: Option<i16>,
-    pub(super) awal_restruk: Option<NaiveDate>,
-    pub(super) akhir_restruk: Option<NaiveDate>,
-    pub(super) updated_at: Option<DateTime<Utc>>,
-    pub(super) updated_by: Option<Uuid>,
+pub struct CreditCodeResponse {
+    pub exists: bool,
+    pub id_kredit: String,
+    pub kategori_debitur: Option<String>,
+    pub jenis_kredit: Option<String>,
+    pub sifat_kredit: Option<String>,
+    pub jenis_penggunaan: Option<String>,
+    pub orientasi_penggunaan: Option<String>,
+    pub sektor_ekonomi: Option<String>,
+    pub lokasi_proyek: Option<String>,
+    pub nilai_proyek: Decimal,
+    pub jenis_suku_bunga: Option<String>,
+    pub jenis_laporan_agunan: Option<String>,
+    pub skim_akad_kredit: Option<String>,
+    pub kredit_program: Option<String>,
+    pub golongan_penjamin: Option<String>,
+    pub bmpk: Option<String>,
+    pub golongan_nasabah: Option<String>,
+    pub cara_restruk: Option<String>,
+    pub frekuensi_restruk: Option<i16>,
+    pub awal_restruk: Option<NaiveDate>,
+    pub akhir_restruk: Option<NaiveDate>,
+    pub updated_at: Option<DateTime<Utc>>,
+    pub updated_by: Option<Uuid>,
 }
 
 impl CreditCodeResponse {
-    pub(super) fn new(credit_id: &str, row: Option<CreditCodeRow>) -> Self {
+    pub fn new(credit_id: &str, row: Option<CreditCodeRow>) -> Self {
         match row {
             None => Self {
                 exists: false,

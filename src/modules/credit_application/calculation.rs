@@ -2,7 +2,7 @@
 
 use super::*;
 
-pub(super) fn query_money(v: Option<String>, field: &str) -> ApiResult<Decimal> {
+pub fn query_money(v: Option<String>, field: &str) -> ApiResult<Decimal> {
     let s = v
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
@@ -10,7 +10,7 @@ pub(super) fn query_money(v: Option<String>, field: &str) -> ApiResult<Decimal> 
     Decimal::from_str(&s).map_err(|_| bad(field, "harus berupa angka"))
 }
 
-pub(super) fn query_int(v: Option<String>, field: &str) -> ApiResult<i32> {
+pub fn query_int(v: Option<String>, field: &str) -> ApiResult<i32> {
     let s = v
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
@@ -52,14 +52,14 @@ pub(super) struct InstallmentQuery {
 }
 
 #[derive(Serialize)]
-pub(super) struct InstallmentResponse {
+pub struct InstallmentResponse {
     #[serde(serialize_with = "dec")]
-    pub(super) angsuran_bunga: Decimal,
+    pub angsuran_bunga: Decimal,
     #[serde(serialize_with = "dec")]
-    pub(super) angsuran_pokok: Decimal,
+    pub angsuran_pokok: Decimal,
     #[serde(serialize_with = "dec")]
-    pub(super) jumlah_angsuran: Decimal,
-    pub(super) sistem_angsuran: String,
+    pub jumlah_angsuran: Decimal,
+    pub sistem_angsuran: String,
 }
 
 pub(super) async fn calculate_installment(

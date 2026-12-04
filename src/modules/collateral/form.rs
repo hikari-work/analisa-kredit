@@ -3,41 +3,41 @@
 use super::*;
 
 #[derive(Serialize)]
-pub(super) struct OptionItem {
-    pub(super) kode: &'static str,
-    pub(super) nama: &'static str,
+pub struct OptionItem {
+    pub kode: &'static str,
+    pub nama: &'static str,
 }
 
 #[derive(Serialize)]
-pub(super) struct Field {
-    pub(super) name: &'static str,
-    pub(super) label: &'static str,
-    pub(super) tipe: &'static str,
-    pub(super) wajib: bool,
+pub struct Field {
+    pub name: &'static str,
+    pub label: &'static str,
+    pub tipe: &'static str,
+    pub wajib: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(super) min: Option<f64>,
+    pub min: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(super) max: Option<f64>,
+    pub max: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(super) sumber: Option<&'static str>,
+    pub sumber: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(super) opsi_domain: Option<&'static str>,
+    pub opsi_domain: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(super) opsi: Option<&'static [OptionItem]>,
+    pub opsi: Option<&'static [OptionItem]>,
 }
 
 #[derive(Serialize)]
-pub(super) struct Section {
-    pub(super) judul: &'static str,
-    pub(super) fields: Vec<Field>,
+pub struct Section {
+    pub judul: &'static str,
+    pub fields: Vec<Field>,
 }
 
 #[derive(Serialize)]
-pub(super) struct SchemaOut {
-    pub(super) kode: String,
-    pub(super) nama: String,
-    pub(super) bentuk: &'static str,
-    pub(super) sections: Vec<Section>,
+pub struct SchemaOut {
+    pub kode: String,
+    pub nama: String,
+    pub bentuk: &'static str,
+    pub sections: Vec<Section>,
 }
 
 pub(super) fn f(
@@ -119,7 +119,7 @@ pub(super) static CC_ACCOUNT_KINDS: [OptionItem; 8] = [
     },
 ];
 
-pub(super) fn sections_for(shape: &str) -> Vec<Section> {
+pub fn sections_for(shape: &str) -> Vec<Section> {
     let mut sections = match shape {
         "TANAH_BANGUNAN" => vec![
             Section {

@@ -2,7 +2,7 @@
 
 use super::*;
 
-pub(super) fn dec_value(v: &Value) -> Option<Decimal> {
+pub fn dec_value(v: &Value) -> Option<Decimal> {
     match v {
         Value::Number(n) => n.to_string().parse().ok(),
         Value::String(s) => s.trim().parse().ok(),
@@ -10,15 +10,15 @@ pub(super) fn dec_value(v: &Value) -> Option<Decimal> {
     }
 }
 
-pub(super) fn detail_dec(d: &Map<String, Value>, key: &str) -> Option<Decimal> {
+pub fn detail_dec(d: &Map<String, Value>, key: &str) -> Option<Decimal> {
     d.get(key).and_then(dec_value)
 }
 
-pub(super) fn f64v(d: Decimal) -> f64 {
+pub fn f64v(d: Decimal) -> f64 {
     d.to_f64().unwrap_or(0.0)
 }
 
-pub(super) fn field_err(name: &str, msg: impl Into<String>) -> ApiError {
+pub fn field_err(name: &str, msg: impl Into<String>) -> ApiError {
     let msg = msg.into();
     ApiError::validation(format!("{name}: {msg}")).field(name, msg)
 }

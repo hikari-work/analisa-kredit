@@ -2,7 +2,7 @@
 
 use super::*;
 
-pub(super) fn compute_schedule(input: &Input) -> Schedule {
+pub fn compute_schedule(input: &Input) -> Schedule {
     let mut j = Schedule {
         jumlah_kredit: input.jumlah,
         jangka_waktu: input.jangka,
@@ -28,7 +28,7 @@ pub(super) fn summarize(input: &Input, j: &mut Schedule) {
     };
 }
 
-pub(super) fn schedule_rows(input: &Input) -> Vec<Row> {
+pub fn schedule_rows(input: &Input) -> Vec<Row> {
     let n = input.jangka;
     let p = input.jumlah;
     let r = input.suku / Decimal::from(1200);
@@ -88,7 +88,7 @@ pub(super) fn row(
     }
 }
 
-pub(super) fn monthly_principal(p: Decimal, n: i32) -> Decimal {
+pub fn monthly_principal(p: Decimal, n: i32) -> Decimal {
     let rounded = money::round_rp(p / Decimal::from(n));
     if rounded * Decimal::from(n - 1) > p {
         (p / Decimal::from(n) / Decimal::from(100)).floor() * Decimal::from(100)
@@ -97,7 +97,7 @@ pub(super) fn monthly_principal(p: Decimal, n: i32) -> Decimal {
     }
 }
 
-pub(super) fn annuity_installment(p: Decimal, r: Decimal, n: i32) -> Decimal {
+pub fn annuity_installment(p: Decimal, r: Decimal, n: i32) -> Decimal {
     if r.is_zero() {
         return (p / Decimal::from(n)).round_dp(2);
     }

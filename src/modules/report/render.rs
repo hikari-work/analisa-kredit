@@ -3,13 +3,13 @@
 use super::*;
 
 #[derive(Deserialize)]
-pub(super) struct RenderBody {
-    pub(super) jenis: Option<Value>,
-    pub(super) nama_laporan: Option<Value>,
-    pub(super) id_debitur: Option<String>,
-    pub(super) id_kredit: Option<String>,
+pub struct RenderBody {
+    pub jenis: Option<Value>,
+    pub nama_laporan: Option<Value>,
+    pub id_debitur: Option<String>,
+    pub id_kredit: Option<String>,
     #[serde(default)]
-    pub(super) page_breaks: Vec<String>,
+    pub page_breaks: Vec<String>,
 }
 
 pub(super) async fn render(
@@ -172,7 +172,7 @@ pub(super) async fn serve(
     pdf_response(pdf, &filename)
 }
 
-pub(super) fn pdf_response(pdf: Vec<u8>, filename: &str) -> ApiResult<Response> {
+pub fn pdf_response(pdf: Vec<u8>, filename: &str) -> ApiResult<Response> {
     let cdisp = HeaderValue::from_str(&format!("attachment; filename=\"{filename}\""))
         .map_err(|_| ApiError::internal("Nama berkas tidak valid."))?;
     let mut resp = pdf.into_response();
@@ -204,26 +204,26 @@ pub(super) const CREDIT_SQL: &str = "SELECT status, plafon, jangka_waktu, jumlah
   WHERE id_kredit = $1 AND cif = $2 AND deleted_at IS NULL";
 
 #[derive(sqlx::FromRow)]
-pub(super) struct DebtorInfo {
-    pub(super) nama: String,
-    pub(super) alamat: Option<String>,
-    pub(super) rt: String,
-    pub(super) rw: String,
-    pub(super) desa: Option<String>,
-    pub(super) kecamatan: Option<String>,
-    pub(super) kabupaten: Option<String>,
-    pub(super) provinsi: Option<String>,
+pub struct DebtorInfo {
+    pub nama: String,
+    pub alamat: Option<String>,
+    pub rt: String,
+    pub rw: String,
+    pub desa: Option<String>,
+    pub kecamatan: Option<String>,
+    pub kabupaten: Option<String>,
+    pub provinsi: Option<String>,
 }
 
 #[derive(sqlx::FromRow)]
-pub(super) struct CreditInfo {
-    pub(super) status: String,
-    pub(super) plafon: Decimal,
-    pub(super) jangka_waktu: i16,
-    pub(super) jumlah_angsuran: Decimal,
+pub struct CreditInfo {
+    pub status: String,
+    pub plafon: Decimal,
+    pub jangka_waktu: i16,
+    pub jumlah_angsuran: Decimal,
 }
 
-pub(super) fn full_address(d: &DebtorInfo) -> String {
+pub fn full_address(d: &DebtorInfo) -> String {
     let mut parts: Vec<String> = Vec::new();
     if let Some(a) = d.alamat.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
         parts.push(a.to_string());
@@ -251,7 +251,7 @@ type FinancialSummaryRow = (
 );
 
 #[allow(clippy::too_many_arguments)]
-pub(super) async fn build_doc(
+pub async fn build_doc(
     pool: &PgPool,
     code: &str,
     report_name: &str,
@@ -418,7 +418,7 @@ pub(super) async fn build_doc(
     d
 }
 
-pub(super) fn opt_rp(v: Option<Decimal>) -> String {
+pub fn opt_rp(v: Option<Decimal>) -> String {
     match v {
         Some(v) => format!("Rp {v}"),
         None => "-".to_string(),

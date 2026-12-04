@@ -2,7 +2,7 @@
 
 use super::*;
 
-pub(super) fn kind_item(input: &str) -> ApiResult<String> {
+pub fn kind_item(input: &str) -> ApiResult<String> {
     let s = input.trim().to_uppercase();
     if matches!(s.as_str(), "PENDAPATAN" | "BIAYA") {
         Ok(s)
@@ -12,7 +12,7 @@ pub(super) fn kind_item(input: &str) -> ApiResult<String> {
     }
 }
 
-pub(super) fn group_item(input: &str) -> ApiResult<String> {
+pub fn group_item(input: &str) -> ApiResult<String> {
     let s = input.trim().to_uppercase();
     if matches!(s.as_str(), "USAHA" | "LAINNYA" | "RUMAH_TANGGA") {
         Ok(s)
@@ -22,7 +22,7 @@ pub(super) fn group_item(input: &str) -> ApiResult<String> {
     }
 }
 
-pub(super) fn combo_ok(kind: &str, group: &str) -> bool {
+pub fn combo_ok(kind: &str, group: &str) -> bool {
     matches!(
         (kind, group),
         ("PENDAPATAN", "USAHA")
@@ -32,7 +32,7 @@ pub(super) fn combo_ok(kind: &str, group: &str) -> bool {
     )
 }
 
-pub(super) fn check_combo(kind: &str, group: &str) -> ApiResult<()> {
+pub fn check_combo(kind: &str, group: &str) -> ApiResult<()> {
     if combo_ok(kind, group) {
         Ok(())
     } else {

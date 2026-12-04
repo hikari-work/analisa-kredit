@@ -2,7 +2,7 @@
 
 use super::*;
 
-pub(super) fn csv_split(line: &str) -> Vec<String> {
+pub fn csv_split(line: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut cur = String::new();
     let mut in_quote = false;
@@ -26,7 +26,7 @@ pub(super) fn csv_split(line: &str) -> Vec<String> {
     out
 }
 
-pub(super) fn row_input(f: &[String]) -> Result<SlikInput, String> {
+pub fn row_input(f: &[String]) -> Result<SlikInput, String> {
     let cell = |i: usize| f[i].trim().to_string();
     let req = |i: usize, k: &str| -> Result<String, String> {
         let v = cell(i);
@@ -94,7 +94,7 @@ pub(super) fn row_input(f: &[String]) -> Result<SlikInput, String> {
     })
 }
 
-pub(super) fn row_err(line_number: usize, msg: impl Into<String>) -> ApiError {
+pub fn row_err(line_number: usize, msg: impl Into<String>) -> ApiError {
     let msg = msg.into();
     ApiError::validation(format!("Baris {line_number}: {msg}"))
         .field("baris", line_number.to_string())

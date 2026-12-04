@@ -77,21 +77,21 @@ pub(super) struct Profile {
     pub(super) updated_at: DateTime<Utc>,
 }
 
-pub(super) fn num_opt<S: Serializer>(v: &Option<String>, s: S) -> Result<S::Ok, S::Error> {
+pub fn num_opt<S: Serializer>(v: &Option<String>, s: S) -> Result<S::Ok, S::Error> {
     match v.as_deref().and_then(|x| x.parse::<i16>().ok()) {
         Some(n) => s.serialize_some(&n),
         None => s.serialize_none(),
     }
 }
 
-pub(super) fn num_str<S: Serializer>(v: &str, s: S) -> Result<S::Ok, S::Error> {
+pub fn num_str<S: Serializer>(v: &str, s: S) -> Result<S::Ok, S::Error> {
     match v.parse::<i16>() {
         Ok(n) => s.serialize_i16(n),
         Err(_) => s.serialize_str(v),
     }
 }
 
-pub(super) fn dec_opt<S: Serializer>(v: &Option<Decimal>, s: S) -> Result<S::Ok, S::Error> {
+pub fn dec_opt<S: Serializer>(v: &Option<Decimal>, s: S) -> Result<S::Ok, S::Error> {
     match v.as_ref().and_then(|d| d.to_f64()) {
         Some(f) => s.serialize_some(&f),
         None => s.serialize_none(),

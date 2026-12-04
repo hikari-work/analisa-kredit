@@ -19,13 +19,13 @@ use crate::shared::audit;
 use crate::shared::pagination::{List, PageParams};
 use crate::state::AppState;
 
-mod mapping;
+pub mod mapping;
 use self::mapping::*;
-mod validation;
+pub mod validation;
 use self::validation::*;
-mod shapes;
+pub mod shapes;
 use self::shapes::*;
-mod computation;
+pub mod computation;
 use self::computation::*;
 mod shared_queries;
 use self::shared_queries::*;
@@ -47,7 +47,7 @@ mod balance_sheet;
 use self::balance_sheet::*;
 mod income_statement_header;
 use self::income_statement_header::*;
-mod income_statement_item;
+pub mod income_statement_item;
 use self::income_statement_item::*;
 mod capacity;
 use self::capacity::*;
@@ -84,43 +84,4 @@ pub fn router() -> Router<AppState> {
             "/api/v1/analisa-keuangan/{id}/repayment-capacity",
             get(capacity),
         )
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn d(s: &str) -> Decimal {
-        s.parse().unwrap()
-    }
-
-    #[test]
-    fn mapping_accepts_code_and_label() {
-        assert_eq!(kind_label("1"), Some("USAHA_GT_100JT"));
-        assert_eq!(kind_label("usaha_lte_100jt"), Some("USAHA_LTE_100JT"));
-        assert_eq!(kind_code("POTONG_GAJI"), Some("2"));
-        assert_eq!(kind_label("5"), None);
-        assert_eq!(period_label("1"), Some("LAPORAN_KEUANGAN_TERBARU"));
-        assert_eq!(
-            period_label("LAPORAN_KEUANGAN_TERBARU"),
-            Some("LAPORAN_KEUANGAN_TERBARU")
-        );
-        assert_eq!(period_code("LAPORAN_KEUANGAN_TERBARU"), Some("1"));
-    }
-
-    #[test]
-    fn capacity_matches_evidence_060() {
-        let c = compute_capacity(d("656273300"), d("36666667"), d("60998900"));
-        assert_eq!(c.angsuran_tahunan, d("731986800"));
-        assert_eq!(c.kapasitas_tahunan, d("692939967"));
-        assert_eq!(c.rasio, Some(d("0.9467")));
-        assert_eq!(c.status, "TIDAK_MEMADAI");
-
-        let zero = compute_capacity(d("100"), Decimal::ZERO, Decimal::ZERO);
-        assert_eq!(zero.status, "TIDAK_DIHITUNG");
-        assert_eq!(zero.rasio, None);
-
-        let exact = compute_capacity(d("1200"), Decimal::ZERO, d("100"));
-        assert_eq!(exact.status, "MEMADAI");
-    }
 }

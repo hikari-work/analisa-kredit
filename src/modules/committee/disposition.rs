@@ -4,11 +4,11 @@ use super::*;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct DispositionBody {
-    pub(super) divisi: i16,
-    pub(super) keputusan: i16,
-    pub(super) catatan: String,
-    pub(super) syarat_covenant: Option<String>,
+pub struct DispositionBody {
+    pub divisi: i16,
+    pub keputusan: i16,
+    pub catatan: String,
+    pub syarat_covenant: Option<String>,
 }
 
 pub(super) async fn create_disposition(

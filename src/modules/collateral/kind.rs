@@ -3,10 +3,10 @@
 use super::*;
 
 #[derive(Serialize)]
-pub(super) struct KindOut {
-    pub(super) kode: String,
-    pub(super) nama: String,
-    pub(super) bentuk: &'static str,
+pub struct KindOut {
+    pub kode: String,
+    pub nama: String,
+    pub bentuk: &'static str,
 }
 
 pub(super) async fn list_kind(

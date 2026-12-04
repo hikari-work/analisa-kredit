@@ -9,7 +9,7 @@ pub struct LoginRequest {
 }
 
 #[derive(Serialize)]
-pub(super) struct UserResponse {
+pub struct UserResponse {
     pub(super) id: Uuid,
     pub(super) username: String,
     pub(super) nama: String,
@@ -19,7 +19,7 @@ pub(super) struct UserResponse {
 }
 
 #[derive(Serialize)]
-pub(super) struct LoginResponse {
+pub struct LoginResponse {
     pub(super) access_token: String,
     pub(super) token_type: &'static str,
     pub(super) expires_in: i64,

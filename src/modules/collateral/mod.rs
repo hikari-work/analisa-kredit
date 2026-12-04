@@ -17,17 +17,15 @@ use crate::modules::auth::AuthUser;
 use crate::shared::pagination::PageParams;
 use crate::state::AppState;
 
-mod shape;
-use self::shape::*;
 mod decimal;
+mod shape;
 use self::decimal::*;
 mod kind;
 use self::kind::*;
 mod form;
 use self::form::*;
-mod validation;
-use self::validation::*;
 mod persistence;
+mod validation;
 use self::persistence::*;
 mod list;
 use self::list::*;
@@ -45,6 +43,19 @@ mod relation_update;
 use self::relation_update::*;
 mod relation_delete;
 use self::relation_delete::*;
+
+pub use self::create::{body_str, object_field};
+pub use self::decimal::{dec_value, detail_dec, f64v, field_err};
+pub use self::form::{Field, OptionItem, Section, sections_for};
+pub use self::get::{PhotoOut, RelationOut};
+pub use self::kind::KindOut;
+pub use self::list::{CollateralRow, ListOut, ListRow, Totals, format_summary};
+pub use self::persistence::{detail_payload, or_default, parse_relation, relation_payload};
+pub use self::shape::{LTV_MAX, child_table, shape_of};
+pub use self::validation::{
+    DATE_FIELDS, RelationInput, non_empty, parent_values, require_detail, validate_detail,
+    validate_relation,
+};
 
 pub fn router() -> Router<AppState> {
     Router::new()
@@ -71,53 +82,4 @@ pub fn router() -> Router<AppState> {
                 .patch(patch_relation)
                 .delete(delete_relation),
         )
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn d(v: i64) -> Decimal {
-        Decimal::from(v)
-    }
-
-    fn rel(
-        binding: &str,
-        rank: Option<i16>,
-        binding_value: Option<Decimal>,
-        notary: Option<&str>,
-        guarantor_id: Option<&str>,
-    ) -> RelationInput {
-        RelationInput {
-            nilai_diagunkan: Some(d(100)),
-            pengikatan: Some(binding.to_string()),
-            peringkat: rank,
-            nilai_pengikatan: binding_value,
-            notaris: notary.map(str::to_string),
-            id_penjamin: guarantor_id.map(str::to_string),
-        }
-    }
-
-    #[test]
-    fn shape_mapping_follows_group_and_code() {
-        assert_eq!(shape_of("TABUNGAN", "201"), "TABUNGAN_DEPOSITO");
-        assert_eq!(shape_of("DEPOSITO", "202"), "TABUNGAN_DEPOSITO");
-        assert_eq!(shape_of("KENDARAAN", "501"), "KENDARAAN");
-        assert_eq!(shape_of("TANAH_BANGUNAN", "602"), "TANAH_BANGUNAN");
-        assert_eq!(shape_of("KIOS", "608"), "KIOS");
-        assert_eq!(shape_of("SK", "802"), "SK");
-        assert_eq!(shape_of("SK", "812"), "IJAZAH");
-        assert_eq!(shape_of("SPH", "821"), "SK");
-    }
-
-    #[test]
-    fn relation_rules_1_to_4() {
-        assert!(validate_relation(&rel("01", None, Some(d(1)), Some("N"), Some("P"))).is_err());
-        assert!(validate_relation(&rel("02", Some(1), None, None, Some("P"))).is_err());
-        assert!(validate_relation(&rel("01", Some(1), None, Some("N"), Some("P"))).is_err());
-        assert!(validate_relation(&rel("03", None, Some(d(1)), None, Some("P"))).is_err());
-        assert!(validate_relation(&rel("02", None, None, None, None)).is_err());
-        assert!(validate_relation(&rel("01", Some(1), Some(d(1)), Some("N"), Some("P"))).is_ok());
-        assert!(validate_relation(&rel("02", None, None, None, Some("P"))).is_ok());
-    }
 }

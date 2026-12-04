@@ -3,23 +3,23 @@
 use super::*;
 
 #[derive(Deserialize)]
-pub(super) struct IdQuery {
-    pub(super) id_kredit: Option<String>,
+pub struct IdQuery {
+    pub id_kredit: Option<String>,
 }
 
 #[derive(Serialize)]
-pub(super) struct Summary {
-    pub(super) jumlah_fasilitas: i64,
-    pub(super) jumlah_aktif: i64,
+pub struct Summary {
+    pub jumlah_fasilitas: i64,
+    pub jumlah_aktif: i64,
     #[serde(serialize_with = "dec_ser::serialize")]
-    pub(super) total_plafon: Decimal,
+    pub total_plafon: Decimal,
     #[serde(serialize_with = "dec_ser::serialize")]
-    pub(super) total_bakidebet: Decimal,
+    pub total_bakidebet: Decimal,
     #[serde(serialize_with = "dec_ser::serialize")]
-    pub(super) total_tunggakan: Decimal,
+    pub total_tunggakan: Decimal,
     #[serde(serialize_with = "dec_ser::serialize")]
-    pub(super) total_angsuran: Decimal,
-    pub(super) kualitas_terburuk: Option<String>,
+    pub total_angsuran: Decimal,
+    pub kualitas_terburuk: Option<String>,
 }
 
 pub(super) async fn summary(

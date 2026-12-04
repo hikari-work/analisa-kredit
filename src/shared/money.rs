@@ -1,5 +1,5 @@
 use chrono::{Datelike, NaiveDate};
-use rust_decimal::Decimal;
+use rust_decimal::{Decimal, RoundingStrategy};
 
 use crate::error::{ApiError, ApiResult};
 
@@ -16,7 +16,8 @@ pub fn parse_rupiah(input: &str) -> ApiResult<Decimal> {
     let v: i64 = cleaned
         .parse()
         .map_err(|_| ApiError::validation("Nominal di luar batas."))?;
-    if v.abs() > MAX_MONEY {
+    // unsigned_abs avoids the i64::MIN overflow panic that abs() has in debug builds.
+    if v.unsigned_abs() > MAX_MONEY as u64 {
         return Err(ApiError::validation("Nominal di luar batas."));
     }
     Ok(Decimal::from(v).round_dp(2))
@@ -33,11 +34,13 @@ pub fn parse_percent(input: &str) -> ApiResult<Decimal> {
 }
 
 pub fn round_rp(v: Decimal) -> Decimal {
-    (v / Decimal::from(100)).round_dp(0) * Decimal::from(100)
+    (v / Decimal::from(100)).round_dp_with_strategy(0, RoundingStrategy::MidpointAwayFromZero)
+        * Decimal::from(100)
 }
 
 pub fn compute_provision(limit: Decimal, percent: Decimal) -> Decimal {
-    (limit * percent / Decimal::from(100)).round_dp(2)
+    (limit * percent / Decimal::from(100))
+        .round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero)
 }
 
 pub struct Installment {
@@ -115,41 +118,4 @@ fn days_in_month(year: i32, month: u32) -> u32 {
 
 pub fn due_date(disbursement: NaiveDate, term: i32) -> NaiveDate {
     add_months(disbursement, term).unwrap_or(disbursement)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn d(s: &str) -> Decimal {
-        s.parse().unwrap()
-    }
-
-    #[test]
-    fn provision_matches_evidence() {
-        assert_eq!(compute_provision(d("550000000"), d("0.75")), d("4125000"));
-    }
-
-    #[test]
-    fn flat_installment_matches_evidence() {
-        let a = compute_installment(d("550000000"), 24, d("9"), "flat");
-        assert_eq!(a.angsuran_bunga, d("4125000"));
-        assert_eq!(a.angsuran_pokok, d("22916700"));
-        assert_eq!(a.jumlah_angsuran, d("27041700"));
-    }
-
-    #[test]
-    fn due_date_matches_evidence() {
-        let r = NaiveDate::from_ymd_opt(2026, 9, 16).unwrap();
-        assert_eq!(
-            due_date(r, 24),
-            NaiveDate::from_ymd_opt(2028, 9, 16).unwrap()
-        );
-    }
-
-    #[test]
-    fn parse_rupiah_strips_formatting() {
-        assert_eq!(parse_rupiah("Rp 550,000,000").unwrap(), d("550000000"));
-        assert!(parse_rupiah("-").is_err());
-    }
 }

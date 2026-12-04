@@ -12,7 +12,7 @@ pub(super) mod dec_ser {
     }
 }
 
-pub(super) fn dec_field(s: &str) -> Option<Decimal> {
+pub fn dec_field(s: &str) -> Option<Decimal> {
     let t = s.trim();
     if t.is_empty() {
         return Some(Decimal::ZERO);
@@ -22,26 +22,27 @@ pub(super) fn dec_field(s: &str) -> Option<Decimal> {
         .or_else(|| crate::shared::money::parse_rupiah(t).ok())
 }
 
-pub(super) struct SlikInput {
-    pub(super) status_milik: &'static str,
-    pub(super) nama_pemilik: String,
-    pub(super) kode_ljk: String,
-    pub(super) nomor_pinjaman: Option<String>,
-    pub(super) sistem_angsuran: Option<&'static str>,
-    pub(super) jangka_waktu: Option<i16>,
-    pub(super) kualitas: &'static str,
-    pub(super) jenis_penggunaan: Option<&'static str>,
-    pub(super) plafon: Decimal,
-    pub(super) bakidebet: Decimal,
-    pub(super) tunggakan_bunga: Decimal,
-    pub(super) tunggakan_pokok: Decimal,
-    pub(super) total_angsuran: Decimal,
-    pub(super) status_permohonan: &'static str,
-    pub(super) digabung: bool,
-    pub(super) keterangan: Option<String>,
+#[derive(Debug)]
+pub struct SlikInput {
+    pub status_milik: &'static str,
+    pub nama_pemilik: String,
+    pub kode_ljk: String,
+    pub nomor_pinjaman: Option<String>,
+    pub sistem_angsuran: Option<&'static str>,
+    pub jangka_waktu: Option<i16>,
+    pub kualitas: &'static str,
+    pub jenis_penggunaan: Option<&'static str>,
+    pub plafon: Decimal,
+    pub bakidebet: Decimal,
+    pub tunggakan_bunga: Decimal,
+    pub tunggakan_pokok: Decimal,
+    pub total_angsuran: Decimal,
+    pub status_permohonan: &'static str,
+    pub digabung: bool,
+    pub keterangan: Option<String>,
 }
 
-pub(super) fn validate(i: &SlikInput, has_credit: bool) -> ApiResult<()> {
+pub fn validate(i: &SlikInput, has_credit: bool) -> ApiResult<()> {
     let n = i.nama_pemilik.chars().count();
     if n == 0 || n > 200 {
         return Err(bad("nama_pemilik", "panjang 1..200 karakter"));
@@ -83,13 +84,13 @@ pub(super) fn validate(i: &SlikInput, has_credit: bool) -> ApiResult<()> {
     Ok(())
 }
 
-pub(super) fn obj(body: &Value) -> ApiResult<Map<String, Value>> {
+pub fn obj(body: &Value) -> ApiResult<Map<String, Value>> {
     body.as_object()
         .cloned()
         .ok_or_else(|| bad("body", "harus objek"))
 }
 
-pub(super) fn opt_text(m: &mut Map<String, Value>, key: &str) -> ApiResult<Option<String>> {
+pub fn opt_text(m: &mut Map<String, Value>, key: &str) -> ApiResult<Option<String>> {
     match m.remove(key) {
         None | Some(Value::Null) => Ok(None),
         Some(Value::String(s)) => {
@@ -101,7 +102,7 @@ pub(super) fn opt_text(m: &mut Map<String, Value>, key: &str) -> ApiResult<Optio
     }
 }
 
-pub(super) fn opt_enum(
+pub fn opt_enum(
     m: &mut Map<String, Value>,
     key: &str,
     table: &[(&'static str, &'static str)],
@@ -114,7 +115,7 @@ pub(super) fn opt_enum(
     }
 }
 
-pub(super) fn req_enum(
+pub fn req_enum(
     m: &mut Map<String, Value>,
     key: &str,
     table: &[(&'static str, &'static str)],
@@ -122,7 +123,7 @@ pub(super) fn req_enum(
     opt_enum(m, key, table)?.ok_or_else(|| bad(key, "wajib diisi"))
 }
 
-pub(super) fn opt_i16(m: &mut Map<String, Value>, key: &str) -> ApiResult<Option<i16>> {
+pub fn opt_i16(m: &mut Map<String, Value>, key: &str) -> ApiResult<Option<i16>> {
     match m.remove(key) {
         None | Some(Value::Null) => Ok(None),
         Some(Value::Number(n)) => n
@@ -144,7 +145,7 @@ pub(super) fn opt_i16(m: &mut Map<String, Value>, key: &str) -> ApiResult<Option
     }
 }
 
-pub(super) fn money(m: &mut Map<String, Value>, key: &str) -> ApiResult<Decimal> {
+pub fn money(m: &mut Map<String, Value>, key: &str) -> ApiResult<Decimal> {
     match m.remove(key) {
         None | Some(Value::Null) => Ok(Decimal::ZERO),
         Some(Value::Number(n)) => n
@@ -156,7 +157,7 @@ pub(super) fn money(m: &mut Map<String, Value>, key: &str) -> ApiResult<Decimal>
     }
 }
 
-pub(super) fn opt_bool(m: &mut Map<String, Value>, key: &str) -> ApiResult<bool> {
+pub fn opt_bool(m: &mut Map<String, Value>, key: &str) -> ApiResult<bool> {
     match m.remove(key) {
         None | Some(Value::Null) => Ok(false),
         Some(Value::Bool(b)) => Ok(b),
@@ -165,7 +166,7 @@ pub(super) fn opt_bool(m: &mut Map<String, Value>, key: &str) -> ApiResult<bool>
     }
 }
 
-pub(super) fn fields(m: &mut Map<String, Value>) -> ApiResult<SlikInput> {
+pub fn fields(m: &mut Map<String, Value>) -> ApiResult<SlikInput> {
     Ok(SlikInput {
         status_milik: req_enum(m, "status_milik", OWNERSHIP_STATUS)?,
         nama_pemilik: opt_text(m, "nama_pemilik")?
@@ -187,14 +188,14 @@ pub(super) fn fields(m: &mut Map<String, Value>) -> ApiResult<SlikInput> {
     })
 }
 
-pub(super) fn reject_unknown(m: &Map<String, Value>) -> ApiResult<()> {
+pub fn reject_unknown(m: &Map<String, Value>) -> ApiResult<()> {
     match m.keys().next() {
         Some(k) => Err(bad(k, "field tidak dikenal")),
         None => Ok(()),
     }
 }
 
-pub(super) fn create_body(body: &Value) -> ApiResult<(String, SlikInput)> {
+pub fn create_body(body: &Value) -> ApiResult<(String, SlikInput)> {
     let mut m = obj(body)?;
     let credit_id =
         opt_text(&mut m, "id_kredit")?.ok_or_else(|| bad("id_kredit", "wajib diisi"))?;
@@ -203,7 +204,7 @@ pub(super) fn create_body(body: &Value) -> ApiResult<(String, SlikInput)> {
     Ok((credit_id, input))
 }
 
-pub(super) fn update_body(body: &Value) -> ApiResult<SlikInput> {
+pub fn update_body(body: &Value) -> ApiResult<SlikInput> {
     let mut m = obj(body)?;
     for k in ["id_kredit", "id_debitur", "cif"] {
         if m.contains_key(k) {

@@ -25,72 +25,21 @@ use crate::shared::pdf::Doc;
 use crate::state::AppState;
 
 mod catalog;
-use self::catalog::*;
+pub use self::catalog::{
+    Catalog, CatalogItem, CatalogKind, PageBreak, kind_meta, normalize_kind, required_credit,
+    required_nik, resolve_page_breaks, sanitize_filename, selected_from_query, value_code,
+    value_kind,
+};
+use self::catalog::{ReportDbRow, catalog};
 mod render;
-use self::render::*;
+pub use self::render::{
+    CreditInfo, DebtorInfo, RenderBody, build_doc, full_address, opt_rp, pdf_response,
+};
+use self::render::{pdf_alias, render};
 
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/api/v1/laporan/catalog", get(catalog))
         .route("/api/v1/laporan/render", post(render))
         .route("/api/v1/laporan/{kode}/pdf", get(pdf_alias))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::error::Code;
-
-    fn pb(field: &str) -> PageBreak {
-        PageBreak {
-            field: field.into(),
-            label: field.into(),
-            kind: "page_break".into(),
-        }
-    }
-
-    #[test]
-    fn kind_normalization_accepts_enum_and_legacy_id() {
-        assert_eq!(normalize_kind("ANALISA"), Some(1));
-        assert_eq!(normalize_kind(" legalitas "), Some(2));
-        assert_eq!(normalize_kind("UJICOBA"), Some(9));
-        assert_eq!(normalize_kind("1"), Some(1));
-        assert_eq!(normalize_kind("9"), Some(9));
-        assert_eq!(normalize_kind("3"), None);
-        assert_eq!(normalize_kind(""), None);
-    }
-
-    #[test]
-    fn page_break_selection_dedups_and_preserves_order() {
-        let allowed = vec![pb("pb1"), pb("pb2"), pb("pb10")];
-        let got =
-            resolve_page_breaks(&["pb2".into(), "pb1".into(), "pb2".into()], &allowed).unwrap();
-        assert_eq!(got, vec!["pb2", "pb1"]);
-    }
-
-    #[test]
-    fn unknown_page_break_is_unprocessable() {
-        let err = resolve_page_breaks(&["pb5".into()], &[pb("pb1")]).unwrap_err();
-        assert_eq!(err.code, Code::Unprocessable);
-    }
-
-    #[test]
-    fn more_than_29_page_breaks_is_unprocessable() {
-        let allowed: Vec<PageBreak> = (1..=30).map(|n| pb(&format!("pb{n}"))).collect();
-        let input: Vec<String> = allowed.iter().map(|p| p.field.clone()).collect();
-        let err = resolve_page_breaks(&input, &allowed).unwrap_err();
-        assert_eq!(err.code, Code::Unprocessable);
-    }
-
-    #[test]
-    fn query_picks_only_pb_y_and_sorts_numerically() {
-        let mut q = HashMap::new();
-        q.insert("pb10".to_string(), "y".to_string());
-        q.insert("pb2".to_string(), "N".to_string());
-        q.insert("pb1".to_string(), "y".to_string());
-        q.insert("jenis".to_string(), "y".to_string());
-        q.insert("pb0".to_string(), "y".to_string());
-        q.insert("pb100".to_string(), "y".to_string());
-        assert_eq!(selected_from_query(&q), vec!["pb1", "pb10"]);
-    }
 }

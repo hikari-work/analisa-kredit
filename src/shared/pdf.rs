@@ -33,7 +33,7 @@ impl Doc {
         self.line(format!("{label}: {value}"));
     }
 
-    fn escape(s: &str) -> String {
+    pub fn escape(s: &str) -> String {
         let mut out = String::with_capacity(s.len());
         for c in s.chars() {
             match c {
@@ -163,29 +163,5 @@ impl Doc {
             .as_bytes(),
         );
         out
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn produces_valid_header_and_trailer() {
-        let mut d = Doc::new("Laporan Uji");
-        d.kv("Nama", "Contoh (uji) \\ aman");
-        d.blank();
-        d.line("Baris panjang ".repeat(30));
-        let bytes = d.into_pdf();
-        assert!(bytes.starts_with(b"%PDF-1.4"));
-        assert!(bytes.ends_with(b"%%EOF\n"));
-        let text = String::from_utf8_lossy(&bytes);
-        assert!(text.contains("/Type /Catalog"));
-        assert!(text.contains("Laporan Uji"));
-    }
-
-    #[test]
-    fn escapes_parens_and_backslash() {
-        assert_eq!(Doc::escape("a(b)\\c"), "a\\(b\\)\\\\c");
     }
 }

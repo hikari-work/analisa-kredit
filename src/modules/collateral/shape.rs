@@ -2,9 +2,9 @@
 
 use super::*;
 
-pub(super) const LTV_MAX: Decimal = Decimal::from_parts(75, 0, 0, false, 0);
+pub const LTV_MAX: Decimal = Decimal::from_parts(75, 0, 0, false, 0);
 
-pub(super) fn shape_of(group: &str, code: &str) -> &'static str {
+pub fn shape_of(group: &str, code: &str) -> &'static str {
     match group {
         "TABUNGAN" | "DEPOSITO" => "TABUNGAN_DEPOSITO",
         "KENDARAAN" => "KENDARAAN",
@@ -16,7 +16,7 @@ pub(super) fn shape_of(group: &str, code: &str) -> &'static str {
     }
 }
 
-pub(super) fn child_table(shape: &str) -> &'static str {
+pub fn child_table(shape: &str) -> &'static str {
     match shape {
         "TANAH_BANGUNAN" => "agunan_tanah",
         "KENDARAAN" => "agunan_kendaraan",

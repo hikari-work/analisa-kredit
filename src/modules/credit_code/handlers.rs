@@ -81,20 +81,20 @@ pub(super) async fn put_credit_code(
 }
 
 #[derive(Serialize)]
-pub(super) struct CreditCodeRefs {
-    pub(super) kategori_debitur: Vec<RefRow>,
-    pub(super) jenis_kredit: Vec<RefRow>,
-    pub(super) sifat_kredit: Vec<RefRow>,
-    pub(super) jenis_penggunaan: Vec<RefRow>,
-    pub(super) orientasi_penggunaan: Vec<RefRow>,
-    pub(super) jenis_suku_bunga: Vec<RefRow>,
-    pub(super) jenis_laporan_agunan: Vec<RefRow>,
-    pub(super) skim_akad_kredit: Vec<RefRow>,
-    pub(super) kredit_program: Vec<RefRow>,
-    pub(super) golongan_penjamin: Vec<RefRow>,
-    pub(super) bmpk: Vec<RefRow>,
-    pub(super) golongan_nasabah: Vec<RefRow>,
-    pub(super) cara_restruk: Vec<RefRow>,
+pub struct CreditCodeRefs {
+    pub kategori_debitur: Vec<RefRow>,
+    pub jenis_kredit: Vec<RefRow>,
+    pub sifat_kredit: Vec<RefRow>,
+    pub jenis_penggunaan: Vec<RefRow>,
+    pub orientasi_penggunaan: Vec<RefRow>,
+    pub jenis_suku_bunga: Vec<RefRow>,
+    pub jenis_laporan_agunan: Vec<RefRow>,
+    pub skim_akad_kredit: Vec<RefRow>,
+    pub kredit_program: Vec<RefRow>,
+    pub golongan_penjamin: Vec<RefRow>,
+    pub bmpk: Vec<RefRow>,
+    pub golongan_nasabah: Vec<RefRow>,
+    pub cara_restruk: Vec<RefRow>,
 }
 
 pub(super) async fn ref_list(st: &AppState, table: &str) -> ApiResult<Vec<RefRow>> {
@@ -127,8 +127,8 @@ pub(super) async fn credit_code_refs(
 }
 
 #[derive(Deserialize)]
-pub(super) struct ProjectLocationQuery {
-    pub(super) q: Option<String>,
+pub struct ProjectLocationQuery {
+    pub q: Option<String>,
 }
 
 pub(super) async fn project_locations(

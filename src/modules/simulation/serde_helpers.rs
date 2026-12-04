@@ -2,15 +2,15 @@
 
 use super::*;
 
-pub(super) fn f64v(d: Decimal) -> f64 {
+pub fn f64v(d: Decimal) -> f64 {
     d.to_f64().unwrap_or(0.0)
 }
 
-pub(super) fn format_money(d: Decimal) -> String {
+pub fn format_money(d: Decimal) -> String {
     format!("{:.2}", d)
 }
 
-pub(super) mod dec_ser {
+pub mod dec_ser {
     use rust_decimal::Decimal;
     use rust_decimal::prelude::ToPrimitive;
     use serde::Serializer;

@@ -50,7 +50,7 @@ pub(super) struct AuditQuery {
     pub(super) sampai: Option<String>,
 }
 
-pub(super) fn required(value: Option<String>, field: &str) -> ApiResult<String> {
+pub fn required(value: Option<String>, field: &str) -> ApiResult<String> {
     match value
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
@@ -63,13 +63,13 @@ pub(super) fn required(value: Option<String>, field: &str) -> ApiResult<String> 
     }
 }
 
-pub(super) fn optional(value: Option<String>) -> Option<String> {
+pub fn optional(value: Option<String>) -> Option<String> {
     value
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
 }
 
-pub(super) fn parse_date(value: Option<String>, field: &str) -> ApiResult<Option<NaiveDate>> {
+pub fn parse_date(value: Option<String>, field: &str) -> ApiResult<Option<NaiveDate>> {
     match optional(value) {
         None => Ok(None),
         Some(s) => NaiveDate::parse_from_str(&s, "%Y-%m-%d")

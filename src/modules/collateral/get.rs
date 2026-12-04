@@ -17,29 +17,29 @@ pub(super) struct CollateralBase {
 }
 
 #[derive(Serialize, sqlx::FromRow)]
-pub(super) struct RelationOut {
-    pub(super) id_kredit: String,
+pub struct RelationOut {
+    pub id_kredit: String,
     #[serde(serialize_with = "dec_ser::serialize")]
-    pub(super) nilai_diagunkan: Decimal,
-    pub(super) pengikatan: String,
-    pub(super) peringkat: Option<i16>,
+    pub nilai_diagunkan: Decimal,
+    pub pengikatan: String,
+    pub peringkat: Option<i16>,
     #[serde(serialize_with = "dec_ser::serialize_option")]
-    pub(super) nilai_pengikatan: Option<Decimal>,
-    pub(super) notaris: Option<String>,
-    pub(super) id_penjamin: Option<String>,
+    pub nilai_pengikatan: Option<Decimal>,
+    pub notaris: Option<String>,
+    pub id_penjamin: Option<String>,
 }
 
 #[derive(Serialize, sqlx::FromRow)]
-pub(super) struct PhotoOut {
-    pub(super) id: i64,
-    pub(super) entitas: String,
-    pub(super) entitas_id: String,
-    pub(super) kategori: String,
-    pub(super) keterangan: String,
-    pub(super) mime: String,
-    pub(super) size_bytes: i64,
-    pub(super) urutan: i32,
-    pub(super) created_at: DateTime<Utc>,
+pub struct PhotoOut {
+    pub id: i64,
+    pub entitas: String,
+    pub entitas_id: String,
+    pub kategori: String,
+    pub keterangan: String,
+    pub mime: String,
+    pub size_bytes: i64,
+    pub urutan: i32,
+    pub created_at: DateTime<Utc>,
 }
 
 pub(super) async fn get_collateral(

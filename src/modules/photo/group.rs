@@ -5,36 +5,36 @@ use super::*;
 pub(super) const MAX_BYTES: usize = 10_485_760;
 
 #[derive(Debug, Clone, Default, Deserialize)]
-pub(super) struct GroupQuery {
-    pub(super) entitas: Option<String>,
-    pub(super) entitas_id: Option<String>,
-    pub(super) kategori: Option<String>,
-    pub(super) jenis_usaha: Option<i16>,
-    pub(super) id_kredit: Option<String>,
+pub struct GroupQuery {
+    pub entitas: Option<String>,
+    pub entitas_id: Option<String>,
+    pub kategori: Option<String>,
+    pub jenis_usaha: Option<i16>,
+    pub id_kredit: Option<String>,
 }
 
 #[derive(Debug, Clone)]
-pub(super) struct Group {
-    pub(super) entitas: String,
-    pub(super) entitas_id: String,
-    pub(super) kategori: String,
-    pub(super) jenis_usaha: Option<i16>,
-    pub(super) id_kredit: Option<String>,
+pub struct Group {
+    pub entitas: String,
+    pub entitas_id: String,
+    pub kategori: String,
+    pub jenis_usaha: Option<i16>,
+    pub id_kredit: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
-pub(super) struct ListQuery {
-    pub(super) entitas: Option<String>,
-    pub(super) entitas_id: Option<String>,
-    pub(super) kategori: Option<String>,
-    pub(super) jenis_usaha: Option<i16>,
-    pub(super) id_kredit: Option<String>,
-    pub(super) page: Option<i64>,
-    pub(super) per_page: Option<i64>,
+pub struct ListQuery {
+    pub entitas: Option<String>,
+    pub entitas_id: Option<String>,
+    pub kategori: Option<String>,
+    pub jenis_usaha: Option<i16>,
+    pub id_kredit: Option<String>,
+    pub page: Option<i64>,
+    pub per_page: Option<i64>,
 }
 
 impl ListQuery {
-    pub(super) fn filters(&self) -> GroupQuery {
+    pub fn filters(&self) -> GroupQuery {
         GroupQuery {
             entitas: self.entitas.clone(),
             entitas_id: self.entitas_id.clone(),
@@ -45,7 +45,7 @@ impl ListQuery {
     }
 }
 
-pub(super) fn required(value: Option<String>, field: &str) -> ApiResult<String> {
+pub fn required(value: Option<String>, field: &str) -> ApiResult<String> {
     match value
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
@@ -58,15 +58,15 @@ pub(super) fn required(value: Option<String>, field: &str) -> ApiResult<String> 
     }
 }
 
-pub(super) fn is_entity(s: &str) -> bool {
+pub fn is_entity(s: &str) -> bool {
     matches!(s, "DEBITUR" | "KREDIT" | "AGUNAN")
 }
 
-pub(super) fn is_category(s: &str) -> bool {
+pub fn is_category(s: &str) -> bool {
     matches!(s, "RUMAH" | "USAHA" | "SURVEI" | "REALISASI" | "AGUNAN")
 }
 
-pub(super) fn check_shape(g: &Group) -> Result<(), (&'static str, &'static str)> {
+pub fn check_shape(g: &Group) -> Result<(), (&'static str, &'static str)> {
     let n = g.entitas_id.chars().count();
     if n == 0 || n > 64 {
         return Err(("entitas_id", "panjang 1..64 karakter"));
@@ -123,7 +123,7 @@ pub(super) fn check_shape(g: &Group) -> Result<(), (&'static str, &'static str)>
     Ok(())
 }
 
-pub(super) fn normalize_group(q: &GroupQuery) -> ApiResult<Group> {
+pub fn normalize_group(q: &GroupQuery) -> ApiResult<Group> {
     let entity = required(q.entitas.clone(), "entitas")?;
     let entity_id = required(q.entitas_id.clone(), "entitas_id")?;
     let category = required(q.kategori.clone(), "kategori")?;
@@ -146,7 +146,7 @@ pub(super) fn normalize_group(q: &GroupQuery) -> ApiResult<Group> {
     Ok(g)
 }
 
-pub(super) fn check_filters(q: &GroupQuery) -> ApiResult<()> {
+pub fn check_filters(q: &GroupQuery) -> ApiResult<()> {
     if let Some(e) = q.entitas.as_deref()
         && !is_entity(e)
     {
@@ -193,11 +193,11 @@ pub(super) fn check_filters(q: &GroupQuery) -> ApiResult<()> {
     Ok(())
 }
 
-pub(super) fn can_write(user: &AuthUser, created_by: Uuid) -> bool {
+pub fn can_write(user: &AuthUser, created_by: Uuid) -> bool {
     matches!(user.role.as_str(), "ADMIN" | "AO" | "ANALIS") || user.id == created_by
 }
 
-pub(super) fn page_of(page: Option<i64>, per_page: Option<i64>) -> ApiResult<Page> {
+pub fn page_of(page: Option<i64>, per_page: Option<i64>) -> ApiResult<Page> {
     let page = page.unwrap_or(1);
     let per_page = per_page.unwrap_or(25);
     if page < 1 {
@@ -216,7 +216,7 @@ pub(super) fn page_of(page: Option<i64>, per_page: Option<i64>) -> ApiResult<Pag
 }
 
 impl PhotoRow {
-    pub(super) fn into_item(self) -> PhotoItem {
+    pub fn into_item(self) -> PhotoItem {
         PhotoItem {
             url: format!("/api/v1/foto/{}/file", self.id),
             id: self.id,
@@ -240,14 +240,14 @@ impl PhotoRow {
 }
 
 impl FileKind {
-    pub(super) fn mime(self) -> &'static str {
+    pub fn mime(self) -> &'static str {
         match self {
             FileKind::Jpeg => "image/jpeg",
             FileKind::Png => "image/png",
             FileKind::Pdf => "application/pdf",
         }
     }
-    pub(super) fn ext(self) -> &'static str {
+    pub fn ext(self) -> &'static str {
         match self {
             FileKind::Jpeg => "jpg",
             FileKind::Png => "png",

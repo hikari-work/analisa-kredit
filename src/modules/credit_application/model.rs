@@ -11,101 +11,101 @@ pub(super) const COLS: &str = "id_kredit, cif, kode_kantor, status_pinjaman, kre
      nomor_persetujuan_kredit, tanggal_persetujuan_kredit, status, created_at, updated_at";
 
 #[derive(Debug, Clone, Serialize, sqlx::FromRow)]
-pub(super) struct CreditApplication {
-    pub(super) id_kredit: String,
-    pub(super) cif: String,
-    pub(super) kode_kantor: String,
-    pub(super) status_pinjaman: i16,
-    pub(super) kredit_ke: i16,
-    pub(super) fasilitas_ke: i16,
-    pub(super) tanggal_ajuan: NaiveDate,
-    pub(super) sistem_angsuran: String,
+pub struct CreditApplication {
+    pub id_kredit: String,
+    pub cif: String,
+    pub kode_kantor: String,
+    pub status_pinjaman: i16,
+    pub kredit_ke: i16,
+    pub fasilitas_ke: i16,
+    pub tanggal_ajuan: NaiveDate,
+    pub sistem_angsuran: String,
     #[serde(serialize_with = "dec")]
-    pub(super) nominal_ajuan: Decimal,
-    pub(super) tipe_kredit: i16,
+    pub nominal_ajuan: Decimal,
+    pub tipe_kredit: i16,
     #[serde(serialize_with = "dec_opt")]
-    pub(super) harga_pertanggungan: Option<Decimal>,
-    pub(super) jenis_penggunaan: i16,
-    pub(super) tujuan_penggunaan: String,
+    pub harga_pertanggungan: Option<Decimal>,
+    pub jenis_penggunaan: i16,
+    pub tujuan_penggunaan: String,
     #[serde(serialize_with = "dec")]
-    pub(super) plafon: Decimal,
-    pub(super) jangka_waktu: i16,
+    pub plafon: Decimal,
+    pub jangka_waktu: i16,
     #[serde(serialize_with = "dec")]
-    pub(super) suku_bunga: Decimal,
+    pub suku_bunga: Decimal,
     #[serde(serialize_with = "dec")]
-    pub(super) provisi: Decimal,
+    pub provisi: Decimal,
     #[serde(serialize_with = "dec")]
-    pub(super) nominal_provisi: Decimal,
-    pub(super) realisasi: Option<NaiveDate>,
-    pub(super) jatuh_tempo: Option<NaiveDate>,
+    pub nominal_provisi: Decimal,
+    pub realisasi: Option<NaiveDate>,
+    pub jatuh_tempo: Option<NaiveDate>,
     #[serde(serialize_with = "dec")]
-    pub(super) biaya_administrasi: Decimal,
+    pub biaya_administrasi: Decimal,
     #[serde(serialize_with = "dec")]
-    pub(super) angsuran_bunga: Decimal,
+    pub angsuran_bunga: Decimal,
     #[serde(serialize_with = "dec")]
-    pub(super) angsuran_pokok: Decimal,
+    pub angsuran_pokok: Decimal,
     #[serde(serialize_with = "dec")]
-    pub(super) jumlah_angsuran: Decimal,
-    pub(super) ao: String,
-    pub(super) angsuran_via: i16,
-    pub(super) nomor_rekening: Option<String>,
-    pub(super) nomor_unit: Option<String>,
-    pub(super) tanggal_pensiun: Option<NaiveDate>,
-    pub(super) kode_linkage: Option<String>,
-    pub(super) kode_obligor: Option<String>,
-    pub(super) agunan_ltv: Option<i16>,
-    pub(super) sumber_dana_pelunasan: Option<String>,
-    pub(super) asuransi_jiwa: i16,
-    pub(super) pengadilan_negeri: Option<String>,
-    pub(super) kewenangan: i16,
-    pub(super) nomor_persetujuan_kredit: Option<String>,
-    pub(super) tanggal_persetujuan_kredit: Option<NaiveDate>,
-    pub(super) status: String,
-    pub(super) created_at: DateTime<Utc>,
-    pub(super) updated_at: DateTime<Utc>,
+    pub jumlah_angsuran: Decimal,
+    pub ao: String,
+    pub angsuran_via: i16,
+    pub nomor_rekening: Option<String>,
+    pub nomor_unit: Option<String>,
+    pub tanggal_pensiun: Option<NaiveDate>,
+    pub kode_linkage: Option<String>,
+    pub kode_obligor: Option<String>,
+    pub agunan_ltv: Option<i16>,
+    pub sumber_dana_pelunasan: Option<String>,
+    pub asuransi_jiwa: i16,
+    pub pengadilan_negeri: Option<String>,
+    pub kewenangan: i16,
+    pub nomor_persetujuan_kredit: Option<String>,
+    pub tanggal_persetujuan_kredit: Option<NaiveDate>,
+    pub status: String,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
 }
 
 #[derive(Debug, Serialize, sqlx::FromRow)]
-pub(super) struct Summary {
-    pub(super) id_kredit: String,
-    pub(super) cif: String,
-    pub(super) kode_kantor: String,
-    pub(super) status: String,
-    pub(super) status_pinjaman: i16,
-    pub(super) sistem_angsuran: String,
+pub struct Summary {
+    pub id_kredit: String,
+    pub cif: String,
+    pub kode_kantor: String,
+    pub status: String,
+    pub status_pinjaman: i16,
+    pub sistem_angsuran: String,
     #[serde(serialize_with = "dec")]
-    pub(super) nominal_ajuan: Decimal,
+    pub nominal_ajuan: Decimal,
     #[serde(serialize_with = "dec")]
-    pub(super) plafon: Decimal,
-    pub(super) jangka_waktu: i16,
+    pub plafon: Decimal,
+    pub jangka_waktu: i16,
     #[serde(serialize_with = "dec")]
-    pub(super) suku_bunga: Decimal,
+    pub suku_bunga: Decimal,
     #[serde(serialize_with = "dec")]
-    pub(super) provisi: Decimal,
+    pub provisi: Decimal,
     #[serde(serialize_with = "dec")]
-    pub(super) nominal_provisi: Decimal,
-    pub(super) kewenangan: i16,
-    pub(super) tanggal_ajuan: NaiveDate,
-    pub(super) realisasi: Option<NaiveDate>,
-    pub(super) jatuh_tempo: Option<NaiveDate>,
+    pub nominal_provisi: Decimal,
+    pub kewenangan: i16,
+    pub tanggal_ajuan: NaiveDate,
+    pub realisasi: Option<NaiveDate>,
+    pub jatuh_tempo: Option<NaiveDate>,
 }
 
 pub(super) const DEVIATION_COLS: &str = "id, id_kredit, penyimpangan, ketentuan, dasar_pertimbangan, urut, \
      created_at, updated_at";
 
 #[derive(Debug, Serialize, sqlx::FromRow)]
-pub(super) struct Deviation {
-    pub(super) id: i64,
-    pub(super) id_kredit: String,
-    pub(super) penyimpangan: String,
-    pub(super) ketentuan: String,
-    pub(super) dasar_pertimbangan: String,
-    pub(super) urut: i16,
-    pub(super) created_at: DateTime<Utc>,
-    pub(super) updated_at: DateTime<Utc>,
+pub struct Deviation {
+    pub id: i64,
+    pub id_kredit: String,
+    pub penyimpangan: String,
+    pub ketentuan: String,
+    pub dasar_pertimbangan: String,
+    pub urut: i16,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
 }
 
-pub(super) fn blank() -> CreditApplication {
+pub fn blank() -> CreditApplication {
     CreditApplication {
         id_kredit: String::new(),
         cif: String::new(),
@@ -289,7 +289,7 @@ pub(super) async fn write_update(
     Ok(())
 }
 
-pub(super) fn diff(before: &CreditApplication, after: &CreditApplication) -> Value {
+pub fn diff(before: &CreditApplication, after: &CreditApplication) -> Value {
     let (Ok(Value::Object(a)), Ok(Value::Object(b))) =
         (serde_json::to_value(before), serde_json::to_value(after))
     else {

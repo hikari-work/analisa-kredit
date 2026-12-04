@@ -2,26 +2,26 @@
 
 use super::*;
 
-pub(super) const SYSTEM: [&str; 5] = ["anuitas", "bt", "efektif", "flat", "rc"];
+pub const SYSTEM: [&str; 5] = ["anuitas", "bt", "efektif", "flat", "rc"];
 
-pub(super) struct Input {
-    pub(super) jumlah: Decimal,
-    pub(super) jangka: i32,
-    pub(super) suku: Decimal,
-    pub(super) sistem: String,
-    pub(super) tanggal: NaiveDate,
+pub struct Input {
+    pub jumlah: Decimal,
+    pub jangka: i32,
+    pub suku: Decimal,
+    pub sistem: String,
+    pub tanggal: NaiveDate,
 }
 
 #[derive(Default, Deserialize)]
-pub(super) struct RawQuery {
-    pub(super) jumlah_kredit: Option<String>,
-    pub(super) jangka_waktu: Option<String>,
-    pub(super) suku_bunga: Option<String>,
-    pub(super) sistem_angsuran: Option<String>,
-    pub(super) tanggal_realisasi: Option<String>,
+pub struct RawQuery {
+    pub jumlah_kredit: Option<String>,
+    pub jangka_waktu: Option<String>,
+    pub suku_bunga: Option<String>,
+    pub sistem_angsuran: Option<String>,
+    pub tanggal_realisasi: Option<String>,
 }
 
-pub(super) fn raw_from_body(v: Value) -> RawQuery {
+pub fn raw_from_body(v: Value) -> RawQuery {
     let Value::Object(m) = v else {
         return RawQuery::default();
     };
@@ -42,7 +42,7 @@ pub(super) fn raw_from_body(v: Value) -> RawQuery {
     }
 }
 
-pub(super) fn dec_req(
+pub fn dec_req(
     v: Option<String>,
     field: &'static str,
     required: &'static str,
@@ -56,7 +56,7 @@ pub(super) fn dec_req(
         .map_err(|_| ApiError::validation(invalid).field(field, invalid))
 }
 
-pub(super) fn int_req(
+pub fn int_req(
     v: Option<String>,
     field: &'static str,
     required: &'static str,
@@ -70,7 +70,7 @@ pub(super) fn int_req(
         .map_err(|_| ApiError::validation(invalid).field(field, invalid))
 }
 
-pub(super) fn text_req(
+pub fn text_req(
     v: Option<String>,
     field: &'static str,
     required: &'static str,
@@ -80,7 +80,7 @@ pub(super) fn text_req(
         .ok_or_else(|| ApiError::validation(required).field(field, required))
 }
 
-pub(super) fn parse_input(raw: RawQuery) -> ApiResult<Input> {
+pub fn parse_input(raw: RawQuery) -> ApiResult<Input> {
     let amount = dec_req(
         raw.jumlah_kredit,
         "jumlah_kredit",

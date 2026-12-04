@@ -3,12 +3,12 @@
 use super::*;
 
 #[derive(Debug, Deserialize)]
-pub(super) struct ListQuery {
-    pub(super) page: Option<i64>,
-    pub(super) per_page: Option<i64>,
-    pub(super) kriteria: Option<i16>,
-    pub(super) kantor: Option<String>,
-    pub(super) q: Option<String>,
+pub struct ListQuery {
+    pub page: Option<i64>,
+    pub per_page: Option<i64>,
+    pub kriteria: Option<i16>,
+    pub kantor: Option<String>,
+    pub q: Option<String>,
 }
 
 #[derive(sqlx::FromRow)]

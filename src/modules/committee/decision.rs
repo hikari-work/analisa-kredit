@@ -4,10 +4,10 @@ use super::*;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct DecisionBody {
-    pub(super) keputusan: i16,
-    pub(super) catatan: String,
-    pub(super) syarat_covenant: Option<String>,
+pub struct DecisionBody {
+    pub keputusan: i16,
+    pub catatan: String,
+    pub syarat_covenant: Option<String>,
 }
 
 pub(super) async fn create_decision(

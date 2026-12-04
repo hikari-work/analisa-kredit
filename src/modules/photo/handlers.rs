@@ -179,7 +179,7 @@ pub(super) const SUMMARY_SQL: &str = "SELECT count(*) OVER () AS jumlah_foto, ke
   ORDER BY id
   LIMIT 1";
 
-pub(super) fn group_response(g: &Group, s: SummaryRow) -> ConclusionResponse {
+pub fn group_response(g: &Group, s: SummaryRow) -> ConclusionResponse {
     ConclusionResponse {
         entitas: g.entitas.clone(),
         entitas_id: g.entitas_id.clone(),
@@ -214,16 +214,16 @@ pub(super) async fn get_conclusion(
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct PatchBody {
-    pub(super) keterangan: Option<String>,
+pub struct PatchBody {
+    pub keterangan: Option<String>,
 }
 
 #[derive(Deserialize)]
-pub(super) struct ConclusionBody {
-    pub(super) kesimpulan: Option<String>,
-    pub(super) lokasi: Option<String>,
-    pub(super) latitude: Option<f64>,
-    pub(super) longitude: Option<f64>,
+pub struct ConclusionBody {
+    pub kesimpulan: Option<String>,
+    pub lokasi: Option<String>,
+    pub latitude: Option<f64>,
+    pub longitude: Option<f64>,
 }
 
 pub(super) async fn put_conclusion(
