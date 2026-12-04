@@ -3,26 +3,26 @@
 use super::*;
 
 #[derive(Debug, Clone, Default, Deserialize)]
-pub(super) struct RelationInput {
+pub struct RelationInput {
     #[serde(default)]
-    pub(super) nilai_diagunkan: Option<Decimal>,
+    pub nilai_diagunkan: Option<Decimal>,
     #[serde(default)]
-    pub(super) pengikatan: Option<String>,
+    pub pengikatan: Option<String>,
     #[serde(default)]
-    pub(super) peringkat: Option<i16>,
+    pub peringkat: Option<i16>,
     #[serde(default)]
-    pub(super) nilai_pengikatan: Option<Decimal>,
+    pub nilai_pengikatan: Option<Decimal>,
     #[serde(default)]
-    pub(super) notaris: Option<String>,
+    pub notaris: Option<String>,
     #[serde(default)]
-    pub(super) id_penjamin: Option<String>,
+    pub id_penjamin: Option<String>,
 }
 
-pub(super) fn non_empty(v: &Option<String>) -> Option<&str> {
+pub fn non_empty(v: &Option<String>) -> Option<&str> {
     v.as_deref().map(str::trim).filter(|s| !s.is_empty())
 }
 
-pub(super) fn validate_relation(r: &RelationInput) -> ApiResult<()> {
+pub fn validate_relation(r: &RelationInput) -> ApiResult<()> {
     let value = r
         .nilai_diagunkan
         .ok_or_else(|| field_err("nilai_diagunkan", "wajib diisi"))?;
@@ -57,7 +57,7 @@ pub(super) fn validate_relation(r: &RelationInput) -> ApiResult<()> {
     Ok(())
 }
 
-pub(super) const DATE_FIELDS: [&str; 8] = [
+pub const DATE_FIELDS: [&str; 8] = [
     "tanggal_sertifikat",
     "tanggal_ukur",
     "tanggal_penilaian_kjpp",
@@ -68,14 +68,14 @@ pub(super) const DATE_FIELDS: [&str; 8] = [
     "tanggal_blokir",
 ];
 
-pub(super) fn require_detail(d: &Map<String, Value>, key: &str) -> ApiResult<()> {
+pub fn require_detail(d: &Map<String, Value>, key: &str) -> ApiResult<()> {
     match d.get(key).and_then(Value::as_str).map(str::trim) {
         Some(s) if !s.is_empty() => Ok(()),
         _ => Err(field_err(key, "wajib diisi")),
     }
 }
 
-pub(super) fn validate_detail(shape: &str, d: &Map<String, Value>) -> ApiResult<()> {
+pub fn validate_detail(shape: &str, d: &Map<String, Value>) -> ApiResult<()> {
     match shape {
         "TANAH_BANGUNAN" => {
             for k in ["nomor_sertifikat", "atas_nama"] {
@@ -142,7 +142,7 @@ pub(super) fn validate_detail(shape: &str, d: &Map<String, Value>) -> ApiResult<
     Ok(())
 }
 
-pub(super) fn parent_values(
+pub fn parent_values(
     shape: &str,
     d: &Map<String, Value>,
 ) -> ApiResult<(Decimal, Decimal, Decimal, Decimal)> {

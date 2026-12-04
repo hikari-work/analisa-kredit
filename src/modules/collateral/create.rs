@@ -2,7 +2,7 @@
 
 use super::*;
 
-pub(super) fn body_str(map: &Map<String, Value>, key: &str) -> ApiResult<String> {
+pub fn body_str(map: &Map<String, Value>, key: &str) -> ApiResult<String> {
     map.get(key)
         .and_then(Value::as_str)
         .map(str::trim)
@@ -11,7 +11,7 @@ pub(super) fn body_str(map: &Map<String, Value>, key: &str) -> ApiResult<String>
         .ok_or_else(|| field_err(key, "wajib diisi"))
 }
 
-pub(super) fn object_field(map: &Map<String, Value>, key: &str) -> ApiResult<Map<String, Value>> {
+pub fn object_field(map: &Map<String, Value>, key: &str) -> ApiResult<Map<String, Value>> {
     match map.get(key) {
         None => Ok(Map::new()),
         Some(Value::Object(o)) => Ok(o.clone()),

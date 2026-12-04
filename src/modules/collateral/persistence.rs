@@ -2,17 +2,13 @@
 
 use super::*;
 
-pub(super) fn or_default(m: &mut Map<String, Value>, key: &str, v: Value) {
+pub fn or_default(m: &mut Map<String, Value>, key: &str, v: Value) {
     if m.get(key).is_none_or(Value::is_null) {
         m.insert(key.to_string(), v);
     }
 }
 
-pub(super) fn detail_payload(
-    id: &str,
-    shape: &str,
-    detail: &Map<String, Value>,
-) -> Map<String, Value> {
+pub fn detail_payload(id: &str, shape: &str, detail: &Map<String, Value>) -> Map<String, Value> {
     let mut m = detail.clone();
     m.insert("id_agunan".to_string(), json!(id));
     if shape == "TANAH_BANGUNAN" {
@@ -42,7 +38,7 @@ pub(super) async fn insert_detail(
     Ok(())
 }
 
-pub(super) fn relation_payload(r: &RelationInput) -> Value {
+pub fn relation_payload(r: &RelationInput) -> Value {
     json!({
         "nilai_diagunkan": r.nilai_diagunkan.map(f64v),
         "pengikatan": r.pengikatan,
@@ -53,7 +49,7 @@ pub(super) fn relation_payload(r: &RelationInput) -> Value {
     })
 }
 
-pub(super) fn parse_relation(v: Value) -> ApiResult<RelationInput> {
+pub fn parse_relation(v: Value) -> ApiResult<RelationInput> {
     if v.is_null() {
         return Ok(RelationInput::default());
     }

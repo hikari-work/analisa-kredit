@@ -11,94 +11,94 @@ pub(super) struct TotalsRow {
 }
 
 #[derive(Serialize)]
-pub(super) struct Totals {
-    pub(super) total: i64,
+pub struct Totals {
+    pub total: i64,
     #[serde(serialize_with = "dec_ser::serialize")]
-    pub(super) total_nilai_pasar: Decimal,
+    pub total_nilai_pasar: Decimal,
     #[serde(serialize_with = "dec_ser::serialize")]
-    pub(super) total_nilai_bank: Decimal,
+    pub total_nilai_bank: Decimal,
     #[serde(serialize_with = "dec_ser::serialize")]
-    pub(super) total_nilai_diagunkan: Decimal,
+    pub total_nilai_diagunkan: Decimal,
     #[serde(serialize_with = "dec_ser::serialize")]
-    pub(super) plafon: Decimal,
+    pub plafon: Decimal,
     #[serde(serialize_with = "dec_ser::serialize")]
-    pub(super) ltv: Decimal,
+    pub ltv: Decimal,
     #[serde(serialize_with = "dec_ser::serialize")]
-    pub(super) ltv_max: Decimal,
-    pub(super) deviasi_ltv: bool,
+    pub ltv_max: Decimal,
+    pub deviasi_ltv: bool,
 }
 
 #[derive(sqlx::FromRow)]
-pub(super) struct ListRow {
-    pub(super) id_agunan: String,
-    pub(super) legacy_id_agunan: Option<String>,
-    pub(super) kode_jenis: String,
-    pub(super) nama_jenis: String,
-    pub(super) kelompok: String,
-    pub(super) nilai_pasar: Decimal,
-    pub(super) nilai_bank: Decimal,
-    pub(super) nilai_appraisal_pasar: Decimal,
-    pub(super) nilai_appraisal_likuidasi: Decimal,
-    pub(super) nilai_diagunkan: Decimal,
-    pub(super) jumlah_kredit: i64,
-    pub(super) jumlah_foto: i64,
-    pub(super) nomor_sertifikat: Option<String>,
-    pub(super) luas_tanah: Option<Decimal>,
-    pub(super) alamat: Option<String>,
-    pub(super) rt: Option<String>,
-    pub(super) rw: Option<String>,
-    pub(super) tanah_atas_nama: Option<String>,
-    pub(super) desa: Option<String>,
-    pub(super) kecamatan: Option<String>,
-    pub(super) kabupaten: Option<String>,
-    pub(super) provinsi: Option<String>,
-    pub(super) nomor_polisi: Option<String>,
-    pub(super) merk: Option<String>,
-    pub(super) tipe: Option<String>,
-    pub(super) tahun_pembuatan: Option<i16>,
-    pub(super) kendaraan_atas_nama: Option<String>,
-    pub(super) kios_nomor: Option<String>,
-    pub(super) kios_lokasi: Option<String>,
-    pub(super) kios_atas_nama: Option<String>,
-    pub(super) sk_nomor: Option<String>,
-    pub(super) sk_tanggal: Option<NaiveDate>,
-    pub(super) golongan_jabatan: Option<String>,
-    pub(super) sk_atas_nama: Option<String>,
-    pub(super) nomor_rekening: Option<String>,
-    pub(super) cc_atas_nama: Option<String>,
+pub struct ListRow {
+    pub id_agunan: String,
+    pub legacy_id_agunan: Option<String>,
+    pub kode_jenis: String,
+    pub nama_jenis: String,
+    pub kelompok: String,
+    pub nilai_pasar: Decimal,
+    pub nilai_bank: Decimal,
+    pub nilai_appraisal_pasar: Decimal,
+    pub nilai_appraisal_likuidasi: Decimal,
+    pub nilai_diagunkan: Decimal,
+    pub jumlah_kredit: i64,
+    pub jumlah_foto: i64,
+    pub nomor_sertifikat: Option<String>,
+    pub luas_tanah: Option<Decimal>,
+    pub alamat: Option<String>,
+    pub rt: Option<String>,
+    pub rw: Option<String>,
+    pub tanah_atas_nama: Option<String>,
+    pub desa: Option<String>,
+    pub kecamatan: Option<String>,
+    pub kabupaten: Option<String>,
+    pub provinsi: Option<String>,
+    pub nomor_polisi: Option<String>,
+    pub merk: Option<String>,
+    pub tipe: Option<String>,
+    pub tahun_pembuatan: Option<i16>,
+    pub kendaraan_atas_nama: Option<String>,
+    pub kios_nomor: Option<String>,
+    pub kios_lokasi: Option<String>,
+    pub kios_atas_nama: Option<String>,
+    pub sk_nomor: Option<String>,
+    pub sk_tanggal: Option<NaiveDate>,
+    pub golongan_jabatan: Option<String>,
+    pub sk_atas_nama: Option<String>,
+    pub nomor_rekening: Option<String>,
+    pub cc_atas_nama: Option<String>,
 }
 
 #[derive(Serialize)]
-pub(super) struct CollateralRow {
-    pub(super) id_agunan: String,
-    pub(super) legacy_id_agunan: Option<String>,
-    pub(super) kode_jenis: String,
-    pub(super) nama_jenis: String,
-    pub(super) bentuk: &'static str,
-    pub(super) ringkasan: String,
+pub struct CollateralRow {
+    pub id_agunan: String,
+    pub legacy_id_agunan: Option<String>,
+    pub kode_jenis: String,
+    pub nama_jenis: String,
+    pub bentuk: &'static str,
+    pub ringkasan: String,
     #[serde(serialize_with = "dec_ser::serialize")]
-    pub(super) nilai_pasar: Decimal,
+    pub nilai_pasar: Decimal,
     #[serde(serialize_with = "dec_ser::serialize")]
-    pub(super) nilai_bank: Decimal,
+    pub nilai_bank: Decimal,
     #[serde(serialize_with = "dec_ser::serialize")]
-    pub(super) nilai_appraisal_pasar: Decimal,
+    pub nilai_appraisal_pasar: Decimal,
     #[serde(serialize_with = "dec_ser::serialize")]
-    pub(super) nilai_appraisal_likuidasi: Decimal,
+    pub nilai_appraisal_likuidasi: Decimal,
     #[serde(serialize_with = "dec_ser::serialize")]
-    pub(super) nilai_diagunkan: Decimal,
-    pub(super) paripasu: bool,
-    pub(super) status: &'static str,
-    pub(super) jumlah_foto: i64,
+    pub nilai_diagunkan: Decimal,
+    pub paripasu: bool,
+    pub status: &'static str,
+    pub jumlah_foto: i64,
 }
 
 #[derive(Serialize)]
-pub(super) struct ListOut {
-    pub(super) items: Vec<CollateralRow>,
+pub struct ListOut {
+    pub items: Vec<CollateralRow>,
     #[serde(flatten)]
-    pub(super) totals: Totals,
+    pub totals: Totals,
 }
 
-pub(super) fn format_summary(shape: &str, r: &ListRow) -> String {
+pub fn format_summary(shape: &str, r: &ListRow) -> String {
     let s = |o: &Option<String>| o.clone().unwrap_or_default();
     let num = |d: &Option<Decimal>| d.map(|v| v.normalize().to_string()).unwrap_or_default();
     match shape {
