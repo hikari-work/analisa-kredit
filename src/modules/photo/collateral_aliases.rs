@@ -2,7 +2,7 @@
 
 use super::*;
 
-pub(super) fn collateral_group(collateral_id: String) -> Group {
+pub fn collateral_group(collateral_id: String) -> Group {
     Group {
         entitas: "AGUNAN".to_string(),
         entitas_id: collateral_id,
