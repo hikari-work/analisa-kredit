@@ -32,6 +32,18 @@ use self::spouse::*;
 mod credit;
 use self::credit::*;
 
+// Pure helpers and DTO types exercised by the integration tests in
+// `tests/debtor_test.rs`.
+pub use self::credit::CreditQuery;
+pub use self::list::DetailRow;
+pub use self::profile::{dec_opt, num_opt, num_str};
+pub use self::spouse::{SpouseData, parse_spouse, spouse_response};
+pub use self::validation::{
+    bad, compute_age, date, nonneg_small, nullable_dec, nullable_nonneg_small, nullable_text,
+    req_text, req_text_max, require_keys, small, text, valid_3digit, valid_5digit, valid_cif,
+    valid_email,
+};
+
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/api/v1/debitur", get(list_debtors).post(create_debtor))
@@ -45,21 +57,4 @@ pub fn router() -> Router<AppState> {
             axum::routing::put(update_spouse).delete(delete_spouse),
         )
         .route("/api/v1/debitur/{id_debitur}/kredit", get(debtor_credits))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn cif_and_age() {
-        assert!(valid_cif("3303160707740009"));
-        assert!(!valid_cif("330316070774000"));
-        assert!(!valid_cif("330316070774000a"));
-
-        let dob = NaiveDate::from_ymd_opt(1974, 7, 7).unwrap();
-        let today = NaiveDate::from_ymd_opt(2026, 12, 2).unwrap();
-        assert_eq!(compute_age(dob, today), 52);
-        assert_eq!(compute_age(today, dob), 0);
-    }
 }

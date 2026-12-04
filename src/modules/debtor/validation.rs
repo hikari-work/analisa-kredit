@@ -2,19 +2,19 @@
 
 use super::*;
 
-pub(super) fn valid_cif(s: &str) -> bool {
+pub fn valid_cif(s: &str) -> bool {
     s.len() == 16 && s.bytes().all(|b| b.is_ascii_digit())
 }
 
-pub(super) fn valid_3digit(s: &str) -> bool {
+pub fn valid_3digit(s: &str) -> bool {
     s.len() == 3 && s.bytes().all(|b| b.is_ascii_digit())
 }
 
-pub(super) fn valid_5digit(s: &str) -> bool {
+pub fn valid_5digit(s: &str) -> bool {
     s.len() == 5 && s.bytes().all(|b| b.is_ascii_digit())
 }
 
-pub(super) fn valid_email(s: &str) -> bool {
+pub fn valid_email(s: &str) -> bool {
     let mut parts = s.split('@');
     match (parts.next(), parts.next(), parts.next()) {
         (Some(local), Some(domain), None) => {
@@ -29,7 +29,7 @@ pub(super) fn valid_email(s: &str) -> bool {
     }
 }
 
-pub(super) fn compute_age(dob: NaiveDate, today: NaiveDate) -> i16 {
+pub fn compute_age(dob: NaiveDate, today: NaiveDate) -> i16 {
     let days = (today - dob).num_days();
     if days < 0 {
         return 0;
@@ -37,11 +37,11 @@ pub(super) fn compute_age(dob: NaiveDate, today: NaiveDate) -> i16 {
     (days as f64 / 365.25).floor() as i16
 }
 
-pub(super) fn bad(field: &str, msg: &str) -> ApiError {
+pub fn bad(field: &str, msg: &str) -> ApiError {
     ApiError::validation(format!("{field} {msg}.")).field(field, msg)
 }
 
-pub(super) fn text(v: Value, field: &str) -> ApiResult<String> {
+pub fn text(v: Value, field: &str) -> ApiResult<String> {
     match v {
         Value::String(s) => Ok(s.trim().to_string()),
         Value::Number(n) => Ok(n.to_string()),
@@ -49,7 +49,7 @@ pub(super) fn text(v: Value, field: &str) -> ApiResult<String> {
     }
 }
 
-pub(super) fn req_text(v: Value, field: &str) -> ApiResult<String> {
+pub fn req_text(v: Value, field: &str) -> ApiResult<String> {
     let s = text(v, field)?;
     if s.is_empty() {
         return Err(bad(field, "wajib diisi"));
@@ -57,7 +57,7 @@ pub(super) fn req_text(v: Value, field: &str) -> ApiResult<String> {
     Ok(s)
 }
 
-pub(super) fn req_text_max(v: Value, field: &str, max: usize) -> ApiResult<String> {
+pub fn req_text_max(v: Value, field: &str, max: usize) -> ApiResult<String> {
     let s = req_text(v, field)?;
     if s.chars().count() > max {
         return Err(bad(field, &format!("maksimal {max} karakter")));
@@ -65,7 +65,7 @@ pub(super) fn req_text_max(v: Value, field: &str, max: usize) -> ApiResult<Strin
     Ok(s)
 }
 
-pub(super) fn nullable_text(v: Value, field: &str, dash_null: bool) -> ApiResult<Option<String>> {
+pub fn nullable_text(v: Value, field: &str, dash_null: bool) -> ApiResult<Option<String>> {
     if v.is_null() {
         return Ok(None);
     }
@@ -76,12 +76,12 @@ pub(super) fn nullable_text(v: Value, field: &str, dash_null: bool) -> ApiResult
     Ok(Some(s))
 }
 
-pub(super) fn date(v: Value, field: &str) -> ApiResult<NaiveDate> {
+pub fn date(v: Value, field: &str) -> ApiResult<NaiveDate> {
     let s = text(v, field)?;
     NaiveDate::parse_from_str(&s, "%Y-%m-%d").map_err(|_| bad(field, "harus YYYY-MM-DD"))
 }
 
-pub(super) fn small(v: Value, field: &str) -> ApiResult<i16> {
+pub fn small(v: Value, field: &str) -> ApiResult<i16> {
     let s = match v {
         Value::Number(n) => n.to_string(),
         Value::String(s) => s.trim().to_string(),
@@ -96,7 +96,7 @@ pub(super) fn small(v: Value, field: &str) -> ApiResult<i16> {
     }
 }
 
-pub(super) fn nonneg_small(v: Value, field: &str) -> ApiResult<i16> {
+pub fn nonneg_small(v: Value, field: &str) -> ApiResult<i16> {
     let n = small(v, field)?;
     if n < 0 {
         return Err(bad(field, "tidak boleh negatif"));
@@ -104,14 +104,14 @@ pub(super) fn nonneg_small(v: Value, field: &str) -> ApiResult<i16> {
     Ok(n)
 }
 
-pub(super) fn nullable_nonneg_small(v: Value, field: &str) -> ApiResult<Option<i16>> {
+pub fn nullable_nonneg_small(v: Value, field: &str) -> ApiResult<Option<i16>> {
     if v.is_null() {
         return Ok(None);
     }
     Ok(Some(nonneg_small(v, field)?))
 }
 
-pub(super) fn nullable_dec(v: Value, field: &str) -> ApiResult<Option<Decimal>> {
+pub fn nullable_dec(v: Value, field: &str) -> ApiResult<Option<Decimal>> {
     if v.is_null() {
         return Ok(None);
     }
@@ -128,7 +128,7 @@ pub(super) fn nullable_dec(v: Value, field: &str) -> ApiResult<Option<Decimal>> 
         .map_err(|_| bad(field, "harus berupa angka"))
 }
 
-pub(super) fn require_keys(m: &Map<String, Value>, keys: &[&str]) -> ApiResult<()> {
+pub fn require_keys(m: &Map<String, Value>, keys: &[&str]) -> ApiResult<()> {
     for k in keys {
         let absent = m
             .get(*k)

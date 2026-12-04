@@ -11,20 +11,20 @@ pub(super) struct ListQuery {
 }
 
 #[derive(sqlx::FromRow)]
-pub(super) struct DetailRow {
-    pub(super) cif: String,
-    pub(super) nama: String,
-    pub(super) alamat: Option<String>,
-    pub(super) rt: String,
-    pub(super) rw: String,
-    pub(super) desa: Option<String>,
-    pub(super) kecamatan: Option<String>,
-    pub(super) kabupaten: Option<String>,
-    pub(super) provinsi: Option<String>,
+pub struct DetailRow {
+    pub cif: String,
+    pub nama: String,
+    pub alamat: Option<String>,
+    pub rt: String,
+    pub rw: String,
+    pub desa: Option<String>,
+    pub kecamatan: Option<String>,
+    pub kabupaten: Option<String>,
+    pub provinsi: Option<String>,
 }
 
 impl DetailRow {
-    pub(super) fn detail(&self) -> String {
+    pub fn detail(&self) -> String {
         format!(
             "{} RT. {} RW. {} Ds. {} Kec. {} Kab. {} Prop. {}",
             self.alamat.as_deref().unwrap_or(""),

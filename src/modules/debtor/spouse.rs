@@ -15,13 +15,13 @@ pub(super) struct SpouseRow {
 }
 
 #[derive(Serialize)]
-pub(super) struct SpouseRef {
+pub struct SpouseRef {
     pub(super) cif: String,
     pub(super) nama_sesuai_id: String,
 }
 
 #[derive(Serialize)]
-pub(super) struct SpouseResponse {
+pub struct SpouseResponse {
     pub(super) debitur_cif: String,
     pub(super) pasangan_cif: String,
     pub(super) jenis_relasi: String,
@@ -30,7 +30,7 @@ pub(super) struct SpouseResponse {
     pub(super) pasangan: SpouseRef,
 }
 
-pub(super) struct SpouseData {
+pub struct SpouseData {
     pub(super) cif: String,
     pub(super) nama_sesuai_id: String,
     pub(super) tempat_lahir: String,
@@ -52,7 +52,7 @@ pub(super) fn take(m: &mut Map<String, Value>, field: &str) -> ApiResult<Value> 
     m.remove(field).ok_or_else(|| bad(field, "wajib diisi"))
 }
 
-pub(super) fn parse_spouse(mut m: Map<String, Value>) -> ApiResult<SpouseData> {
+pub fn parse_spouse(mut m: Map<String, Value>) -> ApiResult<SpouseData> {
     let cif = req_text(take(&mut m, "pasangan_cif")?, "pasangan_cif")?;
     if !valid_cif(&cif) {
         return Err(bad("pasangan_cif", "harus 16 digit"));
@@ -153,7 +153,7 @@ pub(super) async fn upsert_spouse_debtor(
     Ok(())
 }
 
-pub(super) fn spouse_response(debtor_cif: &str, d: &SpouseData) -> SpouseResponse {
+pub fn spouse_response(debtor_cif: &str, d: &SpouseData) -> SpouseResponse {
     SpouseResponse {
         debitur_cif: debtor_cif.to_string(),
         pasangan_cif: d.cif.clone(),

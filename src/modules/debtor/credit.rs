@@ -3,9 +3,9 @@
 use super::*;
 
 #[derive(Deserialize)]
-pub(super) struct CreditQuery {
-    pub(super) q: Option<String>,
-    pub(super) limit: Option<i64>,
+pub struct CreditQuery {
+    pub q: Option<String>,
+    pub limit: Option<i64>,
 }
 
 #[derive(Serialize)]
