@@ -27,30 +27,30 @@ pub(super) struct HeaderRow {
 }
 
 #[derive(sqlx::FromRow)]
-pub(super) struct CollateralRow {
-    pub(super) jenis_nama: String,
-    pub(super) pengikatan: String,
-    pub(super) nilai_pasar: Decimal,
-    pub(super) nilai_bank: Decimal,
-    pub(super) nilai_appraisal_pasar: Decimal,
-    pub(super) nilai_appraisal_likuidasi: Decimal,
-    pub(super) nomor_sertifikat: Option<String>,
-    pub(super) luas_tanah: Option<Decimal>,
-    pub(super) tanah_atas_nama: Option<String>,
-    pub(super) tanah_alamat: Option<String>,
-    pub(super) nilai_njop: Option<Decimal>,
-    pub(super) nilai_model_a: Option<Decimal>,
-    pub(super) nomor_polisi: Option<String>,
-    pub(super) merk: Option<String>,
-    pub(super) kendaraan_tipe: Option<String>,
-    pub(super) tahun_pembuatan: Option<i16>,
-    pub(super) kios_nomor: Option<String>,
-    pub(super) kios_lokasi: Option<String>,
-    pub(super) sk_nomor: Option<String>,
-    pub(super) sk_atas_nama: Option<String>,
-    pub(super) nomor_rekening: Option<String>,
-    pub(super) cc_atas_nama: Option<String>,
-    pub(super) nominal_blokir: Option<Decimal>,
+pub struct CollateralRow {
+    pub jenis_nama: String,
+    pub pengikatan: String,
+    pub nilai_pasar: Decimal,
+    pub nilai_bank: Decimal,
+    pub nilai_appraisal_pasar: Decimal,
+    pub nilai_appraisal_likuidasi: Decimal,
+    pub nomor_sertifikat: Option<String>,
+    pub luas_tanah: Option<Decimal>,
+    pub tanah_atas_nama: Option<String>,
+    pub tanah_alamat: Option<String>,
+    pub nilai_njop: Option<Decimal>,
+    pub nilai_model_a: Option<Decimal>,
+    pub nomor_polisi: Option<String>,
+    pub merk: Option<String>,
+    pub kendaraan_tipe: Option<String>,
+    pub tahun_pembuatan: Option<i16>,
+    pub kios_nomor: Option<String>,
+    pub kios_lokasi: Option<String>,
+    pub sk_nomor: Option<String>,
+    pub sk_atas_nama: Option<String>,
+    pub nomor_rekening: Option<String>,
+    pub cc_atas_nama: Option<String>,
+    pub nominal_blokir: Option<Decimal>,
 }
 
 #[derive(sqlx::FromRow)]
@@ -104,7 +104,7 @@ pub(super) fn opt_dec(o: &Option<Decimal>) -> String {
     o.map(|d| d.to_string()).unwrap_or_default()
 }
 
-pub(super) fn collateral_description(r: &CollateralRow) -> String {
+pub fn collateral_description(r: &CollateralRow) -> String {
     if let Some(no) = &r.nomor_sertifikat {
         let mut s = format!(
             "{} No. {} Luas {} M2 Atas Nama {}",

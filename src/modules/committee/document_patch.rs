@@ -4,8 +4,8 @@ use super::*;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct PatchDocumentBody {
-    pub(super) keterangan: String,
+pub struct PatchDocumentBody {
+    pub keterangan: String,
 }
 
 pub(super) async fn patch_document(

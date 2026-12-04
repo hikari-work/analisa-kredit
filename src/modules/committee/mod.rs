@@ -22,11 +22,9 @@ use crate::shared::audit;
 use crate::shared::pagination::PageParams;
 use crate::state::AppState;
 
-mod roles;
-use self::roles::*;
 mod file_helpers;
-use self::file_helpers::*;
 mod list;
+mod roles;
 use self::list::*;
 mod detail;
 use self::detail::*;
@@ -42,6 +40,20 @@ mod document_delete;
 use self::document_delete::*;
 mod document_download;
 use self::document_download::*;
+
+// Pure helpers and DTOs re-exported for the crate's integration tests.
+pub use self::decision::DecisionBody;
+pub use self::detail::{CollateralRow, collateral_description};
+pub use self::disposition::DispositionBody;
+pub use self::document_delete::can_delete_document;
+pub use self::document_patch::PatchDocumentBody;
+pub use self::document_upload::{MAX_BYTES, MAX_FILES};
+pub use self::file_helpers::{Kind, content_disposition, safe_file_name, sha256_hex, sniff};
+pub use self::list::ListQuery;
+pub use self::roles::{
+    can_decide, can_see, decision_label, division_label, f64v, parse_body, position_of,
+    quality_code, role_can_write_division, role_for_authority, role_label, sees_all,
+};
 
 pub fn router() -> Router<AppState> {
     Router::new()
@@ -59,63 +71,4 @@ pub fn router() -> Router<AppState> {
                 .patch(patch_document)
                 .delete(delete_document),
         )
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn role_division_matrix() {
-        assert!(role_can_write_division("AO", 1));
-        assert!(role_can_write_division("KOMITE", 1));
-        assert!(role_can_write_division("KEPALA_CABANG", 1));
-        assert!(role_can_write_division("KEPALA_WILAYAH", 1));
-        assert!(role_can_write_division("DIREKTUR_BISNIS", 1));
-        assert!(role_can_write_division("DIREKTUR_UTAMA", 1));
-        assert!(!role_can_write_division("ANALIS", 1));
-        assert!(!role_can_write_division("ADMIN", 1));
-
-        assert!(role_can_write_division("ANALIS", 2));
-        assert!(!role_can_write_division("AO", 2));
-
-        assert!(role_can_write_division("KOMITE", 3));
-        assert!(!role_can_write_division("ANALIS", 3));
-
-        assert!(role_can_write_division("KOMITE", 4));
-        assert!(role_can_write_division("ADMIN", 4));
-        assert!(!role_can_write_division("AO", 4));
-
-        assert!(!role_can_write_division("ADMIN", 2));
-        assert!(!role_can_write_division("AUDITOR", 1));
-        assert!(!role_can_write_division("KOMITE", 9));
-    }
-
-    #[test]
-    fn authority_role_matrix() {
-        assert_eq!(role_for_authority(10), Some("KEPALA_CABANG"));
-        assert_eq!(role_for_authority(20), Some("KEPALA_WILAYAH"));
-        assert_eq!(role_for_authority(40), Some("DIREKTUR_BISNIS"));
-        assert_eq!(role_for_authority(50), Some("DIREKTUR_UTAMA"));
-        assert_eq!(role_for_authority(30), None);
-
-        assert!(can_decide("KEPALA_CABANG", 10));
-        assert!(!can_decide("KEPALA_CABANG", 20));
-        assert!(can_decide("KEPALA_WILAYAH", 20));
-        assert!(can_decide("DIREKTUR_BISNIS", 40));
-        assert!(can_decide("DIREKTUR_UTAMA", 50));
-        assert!(can_decide("ADMIN", 10));
-        assert!(!can_decide("ANALIS", 10));
-        assert!(!can_decide("AUDITOR", 50));
-    }
-
-    #[test]
-    fn labels_and_sniff() {
-        assert_eq!(division_label(9), "PEMUTUS");
-        assert_eq!(decision_label(4), "Tidak Menyetujui");
-        assert_eq!(role_label("AO"), "Account Officer");
-        assert_eq!(sniff(b"%PDF-1.7"), Some(Kind::Pdf));
-        assert_eq!(sniff(&[0xFF, 0xD8, 0xFF]), Some(Kind::Jpeg));
-        assert_eq!(sniff(b"GIF89a"), None);
-    }
 }

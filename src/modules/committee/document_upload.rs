@@ -2,8 +2,8 @@
 
 use super::*;
 
-pub(super) const MAX_BYTES: usize = 10_485_760;
-pub(super) const MAX_FILES: usize = 10;
+pub const MAX_BYTES: usize = 10_485_760;
+pub const MAX_FILES: usize = 10;
 
 pub(super) struct PendingUpload {
     pub(super) nama_asli: String,
