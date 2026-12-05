@@ -1,5 +1,3 @@
-//! SLIK (external loan facilities), SPEC 08 / API §3.10 SLK-1..SLK-6.
-//!
 //! Every row belongs to one permohonan (`id_kredit`, nullable) and copies the
 //! debitur `cif` from it. Rows with `id_kredit IS NULL` are still returned for a
 //! debitur lookup.

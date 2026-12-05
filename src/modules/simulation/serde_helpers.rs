@@ -1,5 +1,3 @@
-//! Serialization helpers.
-
 use super::*;
 
 pub fn f64v(d: Decimal) -> f64 {

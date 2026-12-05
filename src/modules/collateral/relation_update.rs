@@ -1,5 +1,3 @@
-//! AGN-9: patch an agunan-kredit relasi.
-
 use super::*;
 
 pub(super) async fn patch_relation(

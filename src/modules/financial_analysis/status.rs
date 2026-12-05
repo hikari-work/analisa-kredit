@@ -1,5 +1,3 @@
-//! AKU-7: set status DRAFT/FINAL.
-
 use super::*;
 
 #[derive(Deserialize)]

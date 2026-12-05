@@ -1,5 +1,3 @@
-//! AGN-8: link an agunan to a kredit.
-
 use super::*;
 
 pub(super) async fn ensure_credit(

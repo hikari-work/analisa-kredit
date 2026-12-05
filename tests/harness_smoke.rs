@@ -1,5 +1,3 @@
-//! Self-check for the shared harness: the lazy app answers and guards routes.
-
 mod common;
 
 use axum::http::StatusCode;

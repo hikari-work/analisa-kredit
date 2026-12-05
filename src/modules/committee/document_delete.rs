@@ -1,5 +1,3 @@
-//! LCM-7 delete berkas.
-
 use super::*;
 
 pub fn can_delete_document(user: &AuthUser, uploader: Uuid) -> bool {

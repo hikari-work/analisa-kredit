@@ -1,5 +1,3 @@
-//! Sandi row load and response mapping.
-
 use super::*;
 
 #[derive(Serialize, sqlx::FromRow)]

@@ -1,5 +1,3 @@
-//! Wire enum normalization.
-
 use super::*;
 
 pub(super) const MAX_CSV_BYTES: usize = 10 * 1024 * 1024;

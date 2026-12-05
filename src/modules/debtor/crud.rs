@@ -1,5 +1,3 @@
-//! DEB-2/3/13.
-
 use super::*;
 
 pub(super) async fn get_debtor(

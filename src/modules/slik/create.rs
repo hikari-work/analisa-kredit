@@ -1,5 +1,3 @@
-//! SLK-3: create.
-
 use super::*;
 
 pub(super) async fn create(

@@ -1,5 +1,3 @@
-//! AGN-7: soft delete agunan.
-
 use super::*;
 
 pub(super) async fn delete_collateral(

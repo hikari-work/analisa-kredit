@@ -1,5 +1,3 @@
-//! Pengguna (user) administration: create a login together with its role.
-
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
 use axum::routing::post;

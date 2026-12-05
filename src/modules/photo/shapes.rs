@@ -1,5 +1,3 @@
-//! Foto rows and response shapes.
-
 use super::*;
 
 #[derive(Debug, sqlx::FromRow)]

@@ -1,5 +1,3 @@
-//! Permohonan status machine, IDs, and scope checks.
-
 use super::*;
 
 pub const STATUSES: [&str; 6] = [

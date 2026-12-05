@@ -1,9 +1,3 @@
-//! Route-contract pin for the domain refactor.
-//!
-//! Every domain router must keep answering at its SPEC path. An unauthenticated
-//! request is rejected by the `AuthUser` extractor before any DB work, so this
-//! runs without Postgres or S3.
-
 use std::sync::Arc;
 
 use axum::body::Body;

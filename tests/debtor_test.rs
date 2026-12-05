@@ -1,12 +1,3 @@
-//! Unit and pre-database integration coverage for the `debtor` module.
-//!
-//! Pure helpers are exercised directly; the HTTP tests only hit paths that fail
-//! before any database access (authentication, role checks, request parsing and
-//! field validation), so they run on the lazy harness without Postgres or S3.
-
-// The frozen harness assigns `has_body` before an early return; keep clippy
-// quiet without touching that shared file.
-#[allow(unused_assignments)]
 mod common;
 
 use std::str::FromStr;
@@ -37,7 +28,6 @@ fn day(y: i32, m: u32, d: u32) -> NaiveDate {
     NaiveDate::from_ymd_opt(y, m, d).expect("valid date")
 }
 
-/// Access token signed with the harness secret for the given role.
 fn token(role: &str) -> String {
     let user = UserSummary {
         id: uuid::Uuid::nil(),
@@ -77,7 +67,6 @@ fn field_error<'a>(reply: &'a Reply, field: &str) -> &'a str {
         .unwrap_or("<missing>")
 }
 
-/// A create-debtor body that passes every check up to the region query.
 fn debtor_body() -> Value {
     json!({
         "nik": DEBTOR_NIK,
@@ -124,10 +113,6 @@ fn spouse_map() -> Map<String, Value> {
     .expect("object")
     .clone()
 }
-
-// ---------------------------------------------------------------------------
-// Validation helpers
-// ---------------------------------------------------------------------------
 
 #[test]
 fn valid_cif_requires_exactly_sixteen_ascii_digits() {
@@ -377,17 +362,12 @@ fn field_of<'a>(err: &'a analisa_kredit::error::ApiError, name: &str) -> &'a str
         .unwrap_or("<missing>")
 }
 
-/// Unwraps the error half without requiring the success type to be `Debug`.
 fn expect_err<T, E>(result: Result<T, E>, context: &str) -> E {
     match result {
         Ok(_) => panic!("expected an error: {context}"),
         Err(err) => err,
     }
 }
-
-// ---------------------------------------------------------------------------
-// DTO serialization and list formatting
-// ---------------------------------------------------------------------------
 
 #[derive(Serialize)]
 struct NumOptWrap {
@@ -476,10 +456,6 @@ fn detail_keeps_separators_when_parts_missing() {
     assert_eq!(row.detail(), " RT. 005 RW. 013 Ds.  Kec.  Kab.  Prop. ");
 }
 
-// ---------------------------------------------------------------------------
-// Spouse parsing and response mapping
-// ---------------------------------------------------------------------------
-
 fn with(map: Map<String, Value>, key: &str, value: Value) -> Map<String, Value> {
     let mut m = map;
     m.insert(key.into(), value);
@@ -541,10 +517,6 @@ fn spouse_parse_requires_every_field() {
         assert_eq!(field_of(&err, key), "wajib diisi", "missing {key}");
     }
 }
-
-// ---------------------------------------------------------------------------
-// Pagination and credit parameters
-// ---------------------------------------------------------------------------
 
 #[test]
 fn page_params_default_and_bounds() {
@@ -626,10 +598,6 @@ fn credit_query_deserializes_q_and_limit() {
     assert!(query.q.is_none());
     assert!(query.limit.is_none());
 }
-
-// ---------------------------------------------------------------------------
-// HTTP seam: authentication, roles, list defaults, validation errors
-// ---------------------------------------------------------------------------
 
 #[tokio::test]
 async fn debitur_routes_reject_anonymous_requests() {

@@ -1,5 +1,3 @@
-//! Pendamping list, create, and delete. Scope is the applicant CIF.
-
 use super::*;
 
 #[derive(sqlx::FromRow)]

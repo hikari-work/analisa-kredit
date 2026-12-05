@@ -1,5 +1,3 @@
-//! 09 §4: sandi kredit (klasifikasi OJK), 1-1 dengan `permohonan_kredit`.
-
 use std::str::FromStr;
 
 use axum::extract::{Path, Query, State};

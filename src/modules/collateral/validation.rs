@@ -1,5 +1,3 @@
-//! Relasi and detail validation rules.
-
 use super::*;
 
 #[derive(Debug, Clone, Default, Deserialize)]

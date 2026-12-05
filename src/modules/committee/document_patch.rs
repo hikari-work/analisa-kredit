@@ -1,5 +1,3 @@
-//! LCM-6 patch berkas.
-
 use super::*;
 
 #[derive(Deserialize)]

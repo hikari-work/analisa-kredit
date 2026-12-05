@@ -1,12 +1,3 @@
-//! Integration coverage for the auth module.
-//!
-//! Pure helpers (JWT, cookies, CSRF, hashing, policy, roles, office scope) get
-//! direct calls. Route-level cases go through [`common::lazy_app`] only where
-//! the request is rejected before any database access: unauthenticated 401,
-//! extractor 422, CSRF/origin 403, and the forced-change guard 403.
-
-// The frozen harness has one dead assignment; scope the allowance to the module.
-#[allow(unused_assignments)]
 mod common;
 
 use std::collections::HashSet;
@@ -72,8 +63,6 @@ fn parts_with(header_map: HeaderMap) -> axum::http::request::Parts {
     req.into_parts().0
 }
 
-/// Deterministic claims. `exp` is supplied by the caller so no wall clock is
-/// involved; `iat` trails it by exactly one access-token lifetime.
 fn claims(exp: i64) -> Claims {
     Claims {
         iss: ISS.into(),
@@ -136,8 +125,6 @@ fn hex_bytes(hex: &str) -> Vec<u8> {
         })
         .collect()
 }
-
-// JWT issuing and verification.
 
 #[test]
 fn issue_access_sets_documented_claims() {
@@ -212,8 +199,6 @@ fn bearer_extracts_only_the_bearer_scheme() {
     assert_eq!(auth::bearer(&HeaderMap::new()), None);
 }
 
-// AuthUser extractor.
-
 #[tokio::test]
 async fn extractor_rejects_missing_authorization_header() {
     let error = extract(HeaderMap::new()).await.expect_err("missing token");
@@ -260,8 +245,6 @@ async fn extractor_builds_user_from_valid_token() {
     assert_eq!(user.kode_wilayah, None);
     assert!(user.must_change_password);
 }
-
-// Password hashing and policy.
 
 #[test]
 fn argon2_hash_round_trips_and_rejects_wrong_password() {
@@ -345,8 +328,6 @@ fn password_policy_rejects_username_case_insensitively() {
     );
 }
 
-// Roles and office scoping.
-
 #[test]
 fn require_role_allows_admin_and_listed_role() {
     assert!(
@@ -413,8 +394,6 @@ fn is_auditor_only_for_auditor_role() {
     assert!(auth_user("AUDITOR", KODE_KANTOR).is_auditor());
     assert!(!auth_user("ADMIN", KODE_KANTOR).is_auditor());
 }
-
-// Refresh-token hashing, cookies, CSRF, and response shape.
 
 #[test]
 fn sha256_matches_known_digest() {
@@ -598,8 +577,6 @@ fn rate_key_uses_the_first_forwarded_ip_or_a_dash() {
     );
 }
 
-// Auth errors mapped to HTTP.
-
 #[tokio::test]
 async fn auth_errors_map_to_http_status_and_json_body() {
     let forbidden = auth_user("AO", KODE_KANTOR)
@@ -629,8 +606,6 @@ async fn auth_errors_map_to_http_status_and_json_body() {
     let body = response_json(response).await;
     assert_eq!(body["error"]["code"], "UNAUTHORIZED");
 }
-
-// Routes that reject before any database access.
 
 #[tokio::test]
 async fn auth_routes_reject_missing_token_before_db() {

@@ -1,15 +1,3 @@
-//! Coverage for `POST /api/v1/pengguna`: pure validators plus a database-backed
-//! end-to-end flow (create, audit, login, forced change, duplicates, roles).
-//!
-//! The pure tests exercise the exported helpers directly. The end-to-end test
-//! prints a skip line and returns when no database is reachable, so a bare
-//! checkout still passes.
-//!
-//! Isolation: the two callers and every user the endpoint creates are inserted
-//! or tracked by this test and deleted in cleanup. Reference and seed rows are
-//! never touched.
-
-#[allow(unused_assignments)]
 mod common;
 
 use axum::Router;
@@ -31,7 +19,6 @@ use analisa_kredit::state::AppState;
 
 use common::{Reply, db_state, json_request, send, unique_suffix};
 
-/// Password shared by the temporary callers. It never leaves the test.
 const TEST_PASSWORD: &str = "UmPass12345";
 
 macro_rules! ensure {
@@ -58,10 +45,6 @@ fn contains_key_recursive(value: &Value, key: &str) -> bool {
         _ => false,
     }
 }
-
-// ---------------------------------------------------------------------------
-// Pure validation
-// ---------------------------------------------------------------------------
 
 #[test]
 fn username_accepts_allowed_shapes() {
@@ -261,10 +244,6 @@ fn password_policy_keeps_password_baru_for_the_account_flow() {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Database-backed end-to-end flow
-// ---------------------------------------------------------------------------
-
 async fn db_or_skip() -> Option<AppState> {
     let state = db_state().await;
     if state.is_none() {
@@ -336,8 +315,6 @@ impl PenggunaHarness {
             .ok_or_else(|| format!("login {username}: no access_token body={}", reply.json()))
     }
 
-    /// Inserts a dedicated user with the forced change already cleared and
-    /// returns `(username, id, access_token)`.
     async fn add_user(&mut self, role: &str) -> Result<(String, Uuid, String), String> {
         let username = format!("um-{}-{}", role.to_lowercase(), unique_suffix());
         let hash = hash_password(TEST_PASSWORD).map_err(|e| e.message.clone())?;
@@ -384,7 +361,6 @@ impl PenggunaHarness {
         .await
     }
 
-    /// A create request carrying a chosen `X-Forwarded-For` value.
     async fn post_with_xff(&self, body: Value, token: &str, xff: &str) -> Reply {
         let req = Request::builder()
             .method(Method::POST)
@@ -416,7 +392,6 @@ impl PenggunaHarness {
         let (admin_username, admin_id, admin) = self.add_user("ADMIN").await?;
         let (_ao_username, _ao_id, ao) = self.add_user("AO").await?;
 
-        // Happy path: every field present.
         let username = format!("um-analis-{}", unique_suffix());
         let created = ok(
             self.post(self.create_body(&username), &admin).await,
@@ -424,7 +399,6 @@ impl PenggunaHarness {
             "create user",
         )?;
         let body = created.json();
-        // Track before asserting so a later failure cannot leak the row.
         let created_id = body["id"]
             .as_str()
             .and_then(|s| Uuid::parse_str(s).ok())
@@ -452,7 +426,6 @@ impl PenggunaHarness {
             "response must not leak credentials: {body}"
         );
 
-        // The create is audited under the ADMIN caller's identity.
         let (aksi, entitas, aktor, aktor_id, perubahan): (
             String,
             String,
@@ -505,8 +478,6 @@ impl PenggunaHarness {
             "audit must not contain credentials: {perubahan}"
         );
 
-        // The new user can log in, carries the forced-change flag, and every
-        // guarded route is blocked until the password is changed.
         let login = ok(
             send(
                 &self.app,
@@ -563,7 +534,6 @@ impl PenggunaHarness {
             guarded.json()
         );
 
-        // A duplicate username is rejected, case-insensitively.
         let dupe = self.post(self.create_body(&username), &admin).await;
         ensure!(
             dupe.status == StatusCode::CONFLICT && dupe.error_code() == Some("CONFLICT"),
@@ -586,7 +556,6 @@ impl PenggunaHarness {
             dupe_case.json()
         );
 
-        // Only ADMIN may create users.
         let forbidden = self
             .post(
                 self.create_body(&format!("um-denied-{}", unique_suffix())),
@@ -601,7 +570,6 @@ impl PenggunaHarness {
             forbidden.json()
         );
 
-        // Validation errors land under the right field.
         let mut invalid_role = self.create_body(&format!("um-role-{}", unique_suffix()));
         invalid_role["role"] = json!("ao");
         let reply = self.post(invalid_role, &admin).await;
@@ -651,7 +619,6 @@ impl PenggunaHarness {
             reply.json()
         );
 
-        // Optional fields omitted come back as null.
         let optional_username = format!("um-optional-{}", unique_suffix());
         let reply = self
             .post(
@@ -679,7 +646,6 @@ impl PenggunaHarness {
             "omitted optional fields must be null: {optional}"
         );
 
-        // KEPALA_WILAYAH is only valid together with a kode_wilayah.
         let kw_username = format!("um-kw-{}", unique_suffix());
         let mut without_wilayah = self.create_body(&kw_username);
         without_wilayah["role"] = json!("KEPALA_WILAYAH");
@@ -719,7 +685,6 @@ impl PenggunaHarness {
             "kepala wilayah role: {kepala}"
         );
 
-        // A soft-deleted username still occupies the unique index.
         let soft_username = format!("um-soft-{}", unique_suffix());
         let reply = ok(
             self.post(self.create_body(&soft_username), &admin).await,
@@ -750,7 +715,6 @@ impl PenggunaHarness {
             reply.json()
         );
 
-        // An unparseable X-Forwarded-For must not break the audit insert.
         let xff_username = format!("um-xff-{}", unique_suffix());
         let reply = ok(
             self.post_with_xff(self.create_body(&xff_username), &admin, "unknown")
@@ -776,7 +740,6 @@ impl PenggunaHarness {
             "invalid X-Forwarded-For must be stored as NULL, got {audit_ip:?}"
         );
 
-        // A control character in nama is a validation error, never a 500.
         let mut control = self.create_body(&format!("um-ctrl-{}", unique_suffix()));
         control["nama"] = json!("Analis\u{0000}Uji");
         let reply = self.post(control, &admin).await;
@@ -796,7 +759,6 @@ impl PenggunaHarness {
         Ok(())
     }
 
-    /// Deletes only the users and audit rows this test created.
     async fn cleanup(&self) {
         if !self.usernames.is_empty()
             && let Err(e) = sqlx::query("DELETE FROM audit_log WHERE aktor = ANY($1::text[])")
@@ -806,15 +768,13 @@ impl PenggunaHarness {
         {
             eprintln!("cleanup audit_log: {e}");
         }
-        if !self.ids.is_empty() {
-            // refresh_token rows cascade from pengguna.
-            if let Err(e) = sqlx::query("DELETE FROM pengguna WHERE id = ANY($1::uuid[])")
+        if !self.ids.is_empty()
+            && let Err(e) = sqlx::query("DELETE FROM pengguna WHERE id = ANY($1::uuid[])")
                 .bind(self.ids.clone())
                 .execute(&self.pool)
                 .await
-            {
-                eprintln!("cleanup pengguna: {e}");
-            }
+        {
+            eprintln!("cleanup pengguna: {e}");
         }
     }
 }

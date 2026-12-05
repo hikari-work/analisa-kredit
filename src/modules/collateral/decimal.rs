@@ -1,5 +1,3 @@
-//! Decimal helpers and the `dec_ser` serde shim.
-
 use super::*;
 
 pub fn dec_value(v: &Value) -> Option<Decimal> {

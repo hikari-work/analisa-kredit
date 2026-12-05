@@ -1,5 +1,3 @@
-//! AGN-10: unlink an agunan from a kredit.
-
 use super::*;
 
 pub(super) async fn delete_relation(

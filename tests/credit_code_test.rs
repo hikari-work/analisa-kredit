@@ -1,12 +1,3 @@
-//! Integration tests for the sandi kredit (`credit_code`) module.
-//!
-//! The module's parsing, rule validation, and response mapping are pure, so these
-//! tests never open a database connection, reach S3, or sleep. Requests through
-//! the router stop at the `AuthUser` extractor or the role check, before any SQL.
-
-// `common` is frozen and carries an `unused_assignments` lint; scope the allow
-// here rather than editing the shared harness.
-#[allow(unused_assignments)]
 mod common;
 
 use std::str::FromStr;
@@ -140,8 +131,6 @@ fn full_body() -> Map<String, Value> {
     ])
 }
 
-// --- parse: text -----------------------------------------------------------
-
 #[test]
 fn text_trims_strings_and_stringifies_numbers() {
     let mut m = json_object(&[("field", json!("  hello  "))]);
@@ -173,8 +162,6 @@ fn opt_text_is_none_for_missing_or_blank_values() {
     let mut m = json_object(&[("field", json!(" x "))]);
     assert_eq!(opt_text(&mut m, "field").as_deref(), Some("x"));
 }
-
-// --- parse: opt_i16 --------------------------------------------------------
 
 #[test]
 fn opt_i16_accepts_numbers_and_numeric_strings() {
@@ -232,8 +219,6 @@ fn opt_i16_rejects_non_integer_values() {
     }
 }
 
-// --- parse: opt_date -------------------------------------------------------
-
 #[test]
 fn opt_date_parses_iso_dates_and_skips_missing_or_blank() {
     let mut errs = Vec::new();
@@ -270,8 +255,6 @@ fn opt_date_rejects_invalid_and_non_string_values() {
         );
     }
 }
-
-// --- parse: opt_decimal ----------------------------------------------------
 
 #[test]
 fn opt_decimal_accepts_numbers_and_numeric_strings() {
@@ -331,8 +314,6 @@ fn opt_decimal_rejects_non_numeric_values() {
         );
     }
 }
-
-// --- parse: parse_body -----------------------------------------------------
 
 #[test]
 fn parse_body_extracts_and_trims_every_field() {
@@ -425,8 +406,6 @@ fn parse_body_ignores_server_owned_fields() {
     assert!(errs.is_empty(), "{errs:?}");
     assert_eq!(input.kategori_debitur, "80");
 }
-
-// --- rules: validate (ported inline coverage + boundaries) -----------------
 
 #[test]
 fn valid_input_has_no_errors() {
@@ -686,8 +665,6 @@ fn missing_required_fields_are_reported() {
     assert!(reported.contains(&"nilai_proyek"));
 }
 
-// --- model: CreditCodeResponse mapping and serde ---------------------------
-
 fn updated_at() -> DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 1, 2, 3, 4, 5).unwrap()
 }
@@ -814,8 +791,6 @@ fn row_serializes_all_audit_columns() {
     );
 }
 
-// --- handlers: catalog shape and query params ------------------------------
-
 #[test]
 fn ref_row_serializes_as_kode_and_nama() {
     let value = serde_json::to_value(RefRow {
@@ -880,8 +855,6 @@ fn project_location_query_reads_optional_q() {
     assert_eq!(query.q, None);
 }
 
-// --- error mapping ---------------------------------------------------------
-
 #[tokio::test]
 async fn validation_failures_map_to_bad_request_field_errors() {
     let body = json_object(&[("bmpk", json!(""))]);
@@ -903,9 +876,6 @@ async fn validation_failures_map_to_bad_request_field_errors() {
     assert_eq!(body["error"]["fields"]["nilai_proyek"], "wajib diisi");
 }
 
-// --- authorization and route guards ---------------------------------------
-
-/// Deterministic HS256 token: fixed claims, far-future expiry, test secret.
 fn token_for(role: &str) -> String {
     let claims = Claims {
         iss: ISS.into(),

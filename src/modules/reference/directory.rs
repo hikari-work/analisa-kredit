@@ -1,5 +1,3 @@
-//! Directory and audit: the audit log plus the AO and unit lists.
-
 use super::*;
 
 pub(super) async fn audit_log(

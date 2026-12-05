@@ -1,5 +1,3 @@
-//! SLK-2: ringkasan.
-
 use super::*;
 
 #[derive(Deserialize)]

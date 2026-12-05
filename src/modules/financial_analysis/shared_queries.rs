@@ -1,5 +1,3 @@
-//! DB reads shared by several handlers.
-
 use super::*;
 
 pub(super) const HEADER_SQL: &str = "SELECT a.id, a.cif, d.nama_sesuai_id AS nama_debitur,

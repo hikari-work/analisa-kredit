@@ -1,9 +1,3 @@
-//! Unit coverage for the `collateral` (agunan) module, exercised through the
-//! pure helpers and DTOs it re-exports. No database, S3, clock or network.
-
-// `tests/common` is a frozen harness; this only silences its pre-existing
-// unused-assignment warning so `-D warnings` can gate this target.
-#[allow(unused_assignments)]
 mod common;
 
 use analisa_kredit::error::{ApiError, Code};
@@ -130,7 +124,6 @@ fn collateral_row(legacy: Option<&str>) -> CollateralRow {
     }
 }
 
-// ---------------------------------------------------------------- shape/kind
 #[test]
 fn shape_mapping_follows_group_and_code() {
     assert_eq!(shape_of("TABUNGAN", "201"), "TABUNGAN_DEPOSITO");
@@ -202,7 +195,6 @@ fn kind_out_serializes_the_agn1_row_shape() {
     );
 }
 
-// ------------------------------------------------------------------- decimal
 #[test]
 fn dec_value_parses_json_numbers_and_numeric_strings() {
     assert_eq!(dec_value(&json!(552500000)), Some(dec("552500000")));
@@ -259,7 +251,6 @@ fn non_empty_trims_and_discards_blank_options() {
     assert_eq!(non_empty(&Some(" 99000001 ".into())), Some("99000001"));
 }
 
-// ---------------------------------------------------------------- relasi rules
 #[test]
 fn relation_rules_1_to_4() {
     let d = |v: i64| Decimal::from(v);
@@ -400,7 +391,6 @@ fn relation_trims_binding_and_rejects_blank_notary_or_guarantor() {
     assert_eq!(field_of(&err, "id_penjamin"), Some(&json!("wajib diisi")));
 }
 
-// --------------------------------------------------------------- detail rules
 fn tanah_detail() -> Map<String, Value> {
     obj(json!({
         "nomor_sertifikat": "SYN-SHM-001",
@@ -607,7 +597,6 @@ fn require_detail_trims_text_and_rejects_blank_or_non_text_values() {
     assert!(require_detail(&detail, "nomor").is_err());
 }
 
-// -------------------------------------------------------------- parent values
 #[test]
 fn tanah_parent_values_sum_market_and_set_bank_to_eighty_percent() {
     let detail = obj(json!({
@@ -710,7 +699,6 @@ fn non_tanah_parent_values_reject_negative_money() {
     assert_eq!(err.code, Code::Validation);
 }
 
-// --------------------------------------------------------------- detail payload
 #[test]
 fn detail_payload_tanah_adds_id_and_fills_only_missing_defaults() {
     let detail = obj(json!({
@@ -754,7 +742,6 @@ fn or_default_replaces_only_absent_or_null_values() {
     assert_eq!(map["fasilitas"], json!([]));
 }
 
-// ------------------------------------------------------------ relation payload
 #[test]
 fn relation_payload_writes_money_as_numbers_and_keeps_nulls() {
     let full = rel(
@@ -821,7 +808,6 @@ fn parse_relation_accepts_numbers_and_numeric_strings_but_rejects_formatted_mone
     assert_eq!(err.code, Code::Validation);
 }
 
-// -------------------------------------------------------------- create parsing
 #[test]
 fn body_str_trims_text_and_rejects_non_text_or_blank_values() {
     let map = obj(json!({"id_kredit": "  990020260101000001  ", "kode_jenis": 602}));
@@ -849,7 +835,6 @@ fn object_field_defaults_to_empty_and_rejects_non_objects() {
     assert_eq!(field_of(&err, "relasi"), Some(&json!("harus objek")));
 }
 
-// --------------------------------------------------------------- form schema
 #[test]
 fn tanah_schema_pins_sections_required_fields_limits_and_sources() {
     let sections = sections_for("TANAH_BANGUNAN");
@@ -985,7 +970,6 @@ fn optional_field_attributes_are_omitted_from_schema_json() {
     assert_eq!(provinsi["sumber"], json!("/ref/wilayah/provinsi"));
 }
 
-// ---------------------------------------------------------------- list/summary
 #[test]
 fn tanah_summary_joins_identity_area_owner_and_full_location() {
     let mut row = blank_row();
@@ -1189,7 +1173,6 @@ fn photo_out_serializes_a_fixed_timestamp_and_sizes() {
     assert_eq!(value["urutan"], json!(1));
 }
 
-// ----------------------------------------------------------------- pagination
 #[test]
 fn page_params_default_to_first_page_and_twenty_five_rows() {
     let page = PageParams::default().resolve().unwrap();

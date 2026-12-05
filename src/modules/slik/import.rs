@@ -1,5 +1,3 @@
-//! SLK-6: CSV import.
-
 use super::*;
 
 pub(super) async fn read_csv(mut mp: Multipart) -> ApiResult<Vec<u8>> {

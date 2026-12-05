@@ -1,5 +1,3 @@
-//! LCM-2 detail.
-
 use super::*;
 
 #[derive(sqlx::FromRow)]

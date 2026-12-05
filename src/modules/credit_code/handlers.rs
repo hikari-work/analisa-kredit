@@ -1,5 +1,3 @@
-//! SDK-1..SDK-4 handlers and ref lookups.
-
 use super::*;
 
 pub(super) async fn get_credit_code(

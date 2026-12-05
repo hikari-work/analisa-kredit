@@ -1,5 +1,3 @@
-//! Sandi rules R1-R3 and R6.
-
 use super::*;
 
 pub fn validate(v: &CreditCodeInput) -> Vec<(&'static str, String)> {

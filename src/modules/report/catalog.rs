@@ -1,5 +1,3 @@
-//! Report catalog types, page-break parsing, and the LAP-1 catalog handler.
-
 use super::*;
 
 #[derive(Serialize, Deserialize, Clone)]

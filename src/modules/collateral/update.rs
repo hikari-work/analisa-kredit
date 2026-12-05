@@ -1,5 +1,3 @@
-//! AGN-6: update an agunan.
-
 use super::*;
 
 pub(super) async fn update_collateral(

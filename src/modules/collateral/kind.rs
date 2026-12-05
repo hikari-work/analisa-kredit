@@ -1,5 +1,3 @@
-//! AGN-1: jenis agunan list.
-
 use super::*;
 
 #[derive(Serialize)]

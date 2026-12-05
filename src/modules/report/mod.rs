@@ -1,9 +1,3 @@
-//! Report catalog + PDF rendering (SPEC 11, API §3.13 LAP-1..LAP-3).
-//!
-//! Shortcut: SPEC asks for a Typst template per report; until those exist this
-//! module renders one pragmatic summary sheet with the built-in `pdf::Doc`.
-//! Replace `build_doc` with the Typst pipeline when `templates/laporan/*.typ` land.
-
 use std::collections::HashMap;
 
 use axum::extract::{Path, Query, State};
@@ -33,7 +27,7 @@ pub use self::catalog::{
 use self::catalog::{ReportDbRow, catalog};
 mod render;
 pub use self::render::{
-    CreditInfo, DebtorInfo, RenderBody, build_doc, full_address, opt_rp, pdf_response,
+    CreditInfo, DebtorInfo, RenderBody, build_fallback_sheet, full_address, opt_rp, pdf_response,
 };
 use self::render::{pdf_alias, render};
 

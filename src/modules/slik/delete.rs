@@ -1,5 +1,3 @@
-//! SLK-5: soft delete.
-
 use super::*;
 
 pub(super) async fn delete(

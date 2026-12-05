@@ -1,5 +1,3 @@
-//! Foto list query: shared columns and the paged list implementation.
-
 use super::*;
 
 pub(super) const PHOTO_COLS: &str = "id, entitas, entitas_id, kategori, jenis_usaha, id_kredit,

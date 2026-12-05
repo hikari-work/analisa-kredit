@@ -1,5 +1,3 @@
-//! Request body parsing primitives.
-
 use super::*;
 
 pub fn bad(field: &str, msg: &str) -> ApiError {

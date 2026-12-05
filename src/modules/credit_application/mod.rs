@@ -1,5 +1,3 @@
-//! Permohonan kredit (SPEC 03, API §3.3 PRM-1..PRM-16).
-
 use std::str::FromStr;
 
 use axum::extract::{Path, Query, State};

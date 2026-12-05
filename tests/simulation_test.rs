@@ -1,8 +1,3 @@
-//! Pure coverage for the `simulation` module (SPEC/10-simulasi.md, SIM-1..SIM-4).
-//!
-//! Everything here runs against the calculator, parser, and serde helpers with
-//! no database, S3, network, or clock access. Money assertions use `Decimal`.
-
 mod common;
 
 use chrono::{DateTime, NaiveDate, Utc};
@@ -63,10 +58,6 @@ fn assert_validation(err: &ApiError, field: &str, message: &str) {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Flat
-// ---------------------------------------------------------------------------
-
 #[test]
 fn flat_matches_page_19() {
     let schedule = compute_schedule(&sample_input(
@@ -111,10 +102,6 @@ fn flat_adjusts_last_principal_to_close_balance() {
     assert_eq!(last.pokok, amount - constant_principal * Decimal::from(23));
     assert_eq!(last.saldo, Decimal::ZERO);
 }
-
-// ---------------------------------------------------------------------------
-// Anuitas
-// ---------------------------------------------------------------------------
 
 #[test]
 fn annuity_rounds_each_row_up_to_rupiah() {
@@ -168,10 +155,6 @@ fn zero_rate_annuity_splits_principal_equally() {
         assert_eq!(row.pokok, Decimal::from(1_000_000), "row {}", row.no);
     }
 }
-
-// ---------------------------------------------------------------------------
-// Efektif / BT (declining balance)
-// ---------------------------------------------------------------------------
 
 #[test]
 fn effective_schedule_rounds_interest_up() {
@@ -240,10 +223,6 @@ fn effective_and_bt_produce_identical_schedules() {
         assert_eq!(left.saldo, right.saldo);
     }
 }
-
-// ---------------------------------------------------------------------------
-// All five systems: invariants (SPEC §5.7)
-// ---------------------------------------------------------------------------
 
 #[test]
 fn every_system_has_n_rows_and_closes_at_zero() {
@@ -569,10 +548,6 @@ fn schedule_echoes_input_parameters() {
     assert_eq!(schedule.tanggal_realisasi, input.tanggal);
 }
 
-// ---------------------------------------------------------------------------
-// Due-date math
-// ---------------------------------------------------------------------------
-
 #[test]
 fn dates_step_one_month() {
     let schedule = compute_schedule(&sample_input(
@@ -601,10 +576,6 @@ fn due_dates_use_non_leap_february() {
     let schedule = compute_schedule(&input);
     assert_eq!(schedule.hasil[0].tanggal, date(2026, 2, 28));
 }
-
-// ---------------------------------------------------------------------------
-// Pure calculator helpers
-// ---------------------------------------------------------------------------
 
 #[test]
 fn monthly_principal_rounds_like_legacy_page_19() {
@@ -637,10 +608,6 @@ fn monthly_principal_leaves_the_last_row_non_negative() {
         );
     }
 }
-
-// ---------------------------------------------------------------------------
-// Parsing: valid input
-// ---------------------------------------------------------------------------
 
 #[test]
 fn parse_input_accepts_valid_numbers_and_normalizes_system() {
@@ -762,10 +729,6 @@ fn parse_input_enforces_date_range_and_format() {
         assert_validation(&err, "tanggal_realisasi", "Tgl. Realisasi tidak valid.");
     }
 }
-
-// ---------------------------------------------------------------------------
-// Parsing: invalid input
-// ---------------------------------------------------------------------------
 
 #[test]
 fn parse_input_rejects_non_positive_amount() {
@@ -897,10 +860,6 @@ fn text_req_trims_and_requires_content() {
     assert_validation(&err, "field", "required");
 }
 
-// ---------------------------------------------------------------------------
-// Serde shapes
-// ---------------------------------------------------------------------------
-
 #[test]
 fn schedule_serializes_money_as_json_numbers_and_null_installment() {
     let schedule = compute_schedule(&sample_input(
@@ -990,10 +949,6 @@ fn f64v_and_format_money_render_money() {
     assert_eq!(format_rate(dec("10")), "10.00");
     assert_eq!(format_rate(dec("9.5")), "9.50");
 }
-
-// ---------------------------------------------------------------------------
-// Shared money parsing used by the simulation form adapter
-// ---------------------------------------------------------------------------
 
 #[test]
 fn money_parse_rupiah_strips_legacy_formatting() {

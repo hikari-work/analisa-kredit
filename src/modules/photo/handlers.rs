@@ -1,5 +1,3 @@
-//! Foto CRUD, kesimpulan, and the file download handler.
-
 use super::*;
 
 pub(super) async fn list_photo(

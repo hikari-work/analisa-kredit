@@ -1,5 +1,3 @@
-//! PRM-2.
-
 use super::*;
 
 pub(super) async fn create(

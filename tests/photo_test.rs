@@ -1,10 +1,3 @@
-//! Foto module tests: pure helpers, DTO mapping, multipart parsing, and the
-//! auth/validation gates that run before any database or S3 access.
-//!
-//! Everything here is deterministic: no Postgres, S3, network, sleeps, or
-//! wall-clock reads.
-
-#[allow(unused_assignments)] // frozen shared harness carries this rustc warning
 mod common;
 
 use axum::body::Body;
@@ -84,8 +77,6 @@ fn sample_row() -> PhotoRow {
     }
 }
 
-// --- file sniffing and mapping -------------------------------------------------
-
 #[test]
 fn sniff_detects_jpeg_png_and_pdf_magic_bytes() {
     assert_eq!(sniff(&[0xFF, 0xD8, 0xFF, 0xE0, 0x00]), Some(FileKind::Jpeg));
@@ -114,8 +105,6 @@ fn file_kind_maps_mime_and_extension() {
     assert_eq!(FileKind::Png.ext(), "png");
     assert_eq!(FileKind::Pdf.ext(), "pdf");
 }
-
-// --- group shape and normalization --------------------------------------------
 
 #[test]
 fn check_shape_accepts_every_valid_category_combination() {
@@ -284,8 +273,6 @@ fn normalize_group_requires_the_three_group_keys() {
     assert_eq!(err.fields.unwrap()["kategori"], json!("wajib diisi"));
 }
 
-// --- required, allowlists, filters --------------------------------------------
-
 #[test]
 fn required_trims_and_rejects_blank_values() {
     assert_eq!(required(Some("  x ".into()), "keterangan").unwrap(), "x");
@@ -427,8 +414,6 @@ fn list_query_filters_copies_group_fields() {
     assert_eq!(f.id_kredit, None);
 }
 
-// --- pagination and ownership -------------------------------------------------
-
 #[test]
 fn page_of_defaults_and_computes_offset() {
     let p = page_of(None, None).expect("default page");
@@ -481,8 +466,6 @@ fn collateral_group_builds_an_agunan_group_that_passes_shape_checks() {
     assert!(g.id_kredit.is_none());
     assert!(check_shape(&g).is_ok());
 }
-
-// --- DTO mapping --------------------------------------------------------------
 
 #[test]
 fn photo_row_into_item_builds_the_download_url_and_copies_metadata() {
@@ -601,8 +584,6 @@ fn group_response_copies_group_identity_and_summary() {
     assert_eq!(response.jumlah_foto, 2);
 }
 
-// --- multipart parsing --------------------------------------------------------
-
 fn multipart_request(body: Vec<u8>) -> Request<Body> {
     Request::builder()
         .method("POST")
@@ -680,8 +661,6 @@ async fn read_multipart_ignores_unknown_fields() {
     assert_eq!(parts.file.as_deref(), Some(b"%PDF-1.7".as_slice()));
     assert!(parts.keterangan.is_none());
 }
-
-// --- auth and pre-storage validation through the router -----------------------
 
 fn token(role: &str, exp: i64) -> String {
     let claims = Claims {

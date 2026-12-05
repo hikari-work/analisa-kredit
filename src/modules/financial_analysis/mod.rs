@@ -1,5 +1,3 @@
-//! Analisa keuangan + repayment capacity (SPEC 06, API §3.8 AKU-1..AKU-13).
-//!
 //! Header key (cif, jenis_repayment, periode_laporan) is unique among active rows.
 //! DB stores enum labels; the API echoes both the numeric legacy code and the label.
 

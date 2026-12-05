@@ -1,5 +1,3 @@
-//! Agunan (SPEC 04, API §3.6 AGN-1..AGN-13): create, detail, relasi, and the form schema.
-
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::routing::{get, post};

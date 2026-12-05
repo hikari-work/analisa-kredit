@@ -1,5 +1,3 @@
-//! LCM-5 upload berkas.
-
 use super::*;
 
 pub const MAX_BYTES: usize = 10_485_760;

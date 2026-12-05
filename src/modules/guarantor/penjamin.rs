@@ -1,5 +1,3 @@
-//! Penjamin list, create, and delete. Scope is one credit application.
-
 use super::*;
 
 #[derive(sqlx::FromRow)]

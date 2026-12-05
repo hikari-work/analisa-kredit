@@ -1,10 +1,3 @@
-//! Cross-domain helpers under `src/shared`: money, pdf, pagination, and audit.
-//!
-//! These tests replace the inline `#[cfg(test)]` blocks that used to live in
-//! `money.rs` and `pdf.rs`, and extend them. Everything here is pure: no
-//! Postgres, S3, network, clock, or sleeps. Money is `rust_decimal::Decimal`
-//! end to end and every amount is asserted exactly.
-
 mod common;
 
 use axum::http::{HeaderMap, HeaderValue};
@@ -33,10 +26,6 @@ fn assert_validation<T: std::fmt::Debug>(result: Result<T, ApiError>, message: &
     assert_eq!(err.code, Code::Validation, "message was {:?}", err.message);
     assert_eq!(err.message, message);
 }
-
-// ---------------------------------------------------------------------------
-// money.rs
-// ---------------------------------------------------------------------------
 
 #[test]
 fn parse_rupiah_strips_currency_and_digit_separators() {
@@ -68,7 +57,6 @@ fn parse_rupiah_rejects_malformed_signs() {
 fn parse_rupiah_accepts_the_max_money_boundary() {
     let max = dec(&MAX_MONEY.to_string());
     assert_eq!(parse_rupiah("9.999.999.999.999.999").unwrap(), max);
-    // MAX_MONEY is exclusive at abs() > MAX_MONEY.
     assert_validation(
         parse_rupiah("10.000.000.000.000.000"),
         "Nominal di luar batas.",
@@ -85,7 +73,6 @@ fn parse_rupiah_rejects_values_that_overflow_i64() {
 
 #[test]
 fn parse_rupiah_rejects_i64_min_without_panicking() {
-    // |i64::MIN| does not fit in i64, so the old abs() panicked in debug builds.
     assert_validation(
         parse_rupiah("-9223372036854775808"),
         "Nominal di luar batas.",
@@ -124,9 +111,7 @@ fn round_rp_rounds_to_the_nearest_hundred_rupiah() {
 
 #[test]
 fn round_rp_rounds_midpoints_half_up() {
-    // 250 / 100 = 2.5: nearest-even previously produced 200; half-up gives 300.
     assert_eq!(round_rp(dec("250")), dec("300"));
-    // Symmetric for negatives: away from zero, not toward it.
     assert_eq!(round_rp(dec("-250")), dec("-300"));
 }
 
@@ -140,7 +125,6 @@ fn round_rp_leaves_values_off_the_midpoint_unchanged() {
 
 #[test]
 fn compute_provision_matches_evidence() {
-    // 550,000,000 x 0.75% = 4,125,000.
     assert_eq!(
         compute_provision(dec("550000000"), dec("0.75")),
         dec("4125000")
@@ -149,13 +133,11 @@ fn compute_provision_matches_evidence() {
 
 #[test]
 fn compute_provision_rounds_to_two_decimals() {
-    // 999 x 0.333% = 3.32667 -> 3.33.
     assert_eq!(compute_provision(dec("999"), dec("0.333")), dec("3.33"));
 }
 
 #[test]
 fn flat_installment_matches_evidence() {
-    // 550,000,000 / 24 = 22,916,666.67 -> 22,916,700; 9% flat = 4,125,000/month.
     let a = compute_installment(dec("550000000"), 24, dec("9"), "flat");
     assert_eq!(a.angsuran_bunga, dec("4125000"));
     assert_eq!(a.angsuran_pokok, dec("22916700"));
@@ -181,7 +163,6 @@ fn unknown_system_falls_back_to_flat() {
 
 #[test]
 fn annuity_installment_matches_reference_value() {
-    // 24 annuity payments at 9%/year on 550,000,000: 25,126,608.25.
     let a = compute_installment(dec("550000000"), 24, dec("9"), "anuitas");
     assert_eq!(a.angsuran_bunga, dec("4125000"));
     assert_eq!(a.angsuran_pokok, dec("21001608.25"));
@@ -231,10 +212,6 @@ fn add_months_crosses_the_year_boundary() {
 fn due_date_clamps_a_month_end_disbursement() {
     assert_eq!(due_date(date(2026, 1, 31), 1), date(2026, 2, 28));
 }
-
-// ---------------------------------------------------------------------------
-// pdf.rs
-// ---------------------------------------------------------------------------
 
 #[test]
 fn produces_valid_header_and_trailer() {
@@ -299,10 +276,6 @@ fn escape_maps_winansi_substitutes_and_drops_control_bytes() {
     assert_eq!(Doc::escape("\t\u{1}"), "  ");
     assert_eq!(Doc::escape("中"), "?");
 }
-
-// ---------------------------------------------------------------------------
-// pagination.rs
-// ---------------------------------------------------------------------------
 
 #[test]
 fn page_params_default_to_the_first_page_of_twenty_five() {
@@ -448,10 +421,6 @@ fn query_params_deserialize_missing_fields_as_none() {
     let limit: LimitParams = serde_json::from_str("{}").expect("empty limit query");
     assert_eq!(limit.limit, None);
 }
-
-// ---------------------------------------------------------------------------
-// audit.rs
-// ---------------------------------------------------------------------------
 
 fn headers_with(name: &'static str, value: &str) -> HeaderMap {
     let mut headers = HeaderMap::new();

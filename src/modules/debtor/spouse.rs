@@ -1,5 +1,3 @@
-//! DEB-4..7.
-
 use super::*;
 
 #[derive(Serialize, sqlx::FromRow)]

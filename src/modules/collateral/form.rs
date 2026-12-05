@@ -1,5 +1,3 @@
-//! AGN-2: form schema.
-
 use super::*;
 
 #[derive(Serialize)]

@@ -1,5 +1,3 @@
-//! SLIK request parsing and validation.
-
 use super::*;
 
 pub(super) mod dec_ser {

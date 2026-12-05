@@ -1,5 +1,3 @@
-//! DEB-14.
-
 use super::*;
 
 #[derive(Deserialize)]

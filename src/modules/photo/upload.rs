@@ -1,5 +1,3 @@
-//! Upload path: parent check, multipart reading, storage write, and row insert.
-
 use super::*;
 
 pub(super) async fn parent_exists(st: &AppState, g: &Group) -> ApiResult<()> {

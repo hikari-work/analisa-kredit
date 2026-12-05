@@ -1,5 +1,3 @@
-//! Legacy wire codes <-> DB enum labels.
-
 pub(super) const KIND: [(&str, &str); 4] = [
     ("1", "USAHA_GT_100JT"),
     ("2", "POTONG_GAJI"),

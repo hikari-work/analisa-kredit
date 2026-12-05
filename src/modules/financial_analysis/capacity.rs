@@ -1,5 +1,3 @@
-//! AKU-13: repayment capacity.
-
 use super::*;
 
 #[derive(Deserialize)]

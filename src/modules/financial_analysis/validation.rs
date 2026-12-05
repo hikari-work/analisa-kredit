@@ -1,5 +1,3 @@
-//! Validation shorthands and header locking.
-
 use super::*;
 
 pub fn cif_valid(s: &str) -> bool {

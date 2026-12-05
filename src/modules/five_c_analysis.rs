@@ -1,5 +1,3 @@
-//! Analisa 5C (SPEC 07, API §3.9 A5C-1..A5C-3).
-//!
 //! One row per debitur keyed by `cif`. PUT is an upsert; each write appends one
 //! `audit_log` row holding the before/after snapshot inside the same transaction.
 

@@ -1,5 +1,3 @@
-//! Sandi request parsing.
-
 use super::*;
 
 pub const WRITE_ROLES: [&str; 1] = ["ANALIS"];

@@ -1,5 +1,3 @@
-//! Report render pipeline: the LAP-2 / LAP-3 PDF sheet.
-
 use super::*;
 
 #[derive(Deserialize)]
@@ -139,7 +137,7 @@ pub(super) async fn serve(
         .collect();
 
     let code_str = def.kode.to_string();
-    let doc = build_doc(
+    let doc = build_fallback_sheet(
         &st.pool, &code_str, &def.nama, credit_id, &debtor, &credit, &labels,
     )
     .await;
@@ -254,7 +252,7 @@ type FinancialSummaryRow = (
 );
 
 #[allow(clippy::too_many_arguments)]
-pub async fn build_doc(
+pub async fn build_fallback_sheet(
     pool: &PgPool,
     code: &str,
     report_name: &str,

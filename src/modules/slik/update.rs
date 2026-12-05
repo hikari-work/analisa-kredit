@@ -1,5 +1,3 @@
-//! SLK-4.
-
 use super::*;
 
 pub(super) async fn current(st: &AppState, id: i64) -> ApiResult<(Option<String>, Option<String>)> {

@@ -1,5 +1,3 @@
-//! Permohonan body validation, apply, and recompute.
-
 use super::*;
 
 pub fn validate(p: &CreditApplication, positive_credit_limit: bool) -> ApiResult<()> {

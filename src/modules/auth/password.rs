@@ -1,5 +1,3 @@
-//! Argon2 hashing, verification, and the password policy.
-
 use super::*;
 
 pub fn hash_password(password: &str) -> ApiResult<String> {

@@ -1,8 +1,3 @@
-//! Coverage for the Analisa 5C module (SPEC 07): pure helpers, DTO mapping and
-//! the handler's pre-database request validation.
-
-// The frozen shared harness has one benign dead assignment.
-#[allow(unused_assignments)]
 mod common;
 
 use axum::http::{Method, StatusCode};
@@ -30,7 +25,6 @@ fn ts(s: &str) -> DateTime<Utc> {
         .with_timezone(&Utc)
 }
 
-/// Mint a fixed-time HS256 token; no clock reads, no database.
 fn access_token(role: &str) -> String {
     let claims = Claims {
         iss: ISS.into(),
@@ -102,8 +96,6 @@ fn sample_row(skor_total: Option<Decimal>) -> FiveCAnalysisRow {
     }
 }
 
-// --- score aggregation ------------------------------------------------------
-
 #[test]
 fn total_score_weighted_matches_spec_example() {
     assert_eq!(
@@ -155,7 +147,6 @@ fn total_score_requires_all_five_dimensions() {
 
 #[test]
 fn each_dimension_uses_its_decimal_weight() {
-    // All ones weigh 1.00; raising one dimension isolates that weight.
     assert_eq!(
         compute_total_score(Some(5), Some(1), Some(1), Some(1), Some(1)),
         Some(dec("2.20")),
@@ -183,8 +174,6 @@ fn each_dimension_uses_its_decimal_weight() {
     );
 }
 
-// --- CIF parsing ------------------------------------------------------------
-
 #[test]
 fn cif_valid_accepts_only_sixteen_ascii_digits() {
     assert!(cif_valid("3303160707740000"));
@@ -194,7 +183,6 @@ fn cif_valid_accepts_only_sixteen_ascii_digits() {
     assert!(!cif_valid("330316070774000a"), "non-digit character");
     assert!(!cif_valid(" 3303160707740000"), "leading space");
     assert!(!cif_valid("3303160707740000 "), "trailing space");
-    // Eight Arabic-Indic digits are 16 bytes, so only the ASCII check rejects them.
     assert!(!cif_valid("٣٣٠٣١٦٠٧"), "non-ASCII digits");
 }
 
@@ -210,8 +198,6 @@ fn required_cif_reports_validation_error_with_field() {
         Some(&json!("harus 16 digit"))
     );
 }
-
-// --- narrative validation ---------------------------------------------------
 
 #[test]
 fn narrative_is_trimmed_and_bounded_by_chars() {
@@ -256,8 +242,6 @@ fn narrative_length_counts_chars_not_bytes() {
     assert!(validate_narrative(Some(over_multibyte.as_str()), "watak").is_err());
 }
 
-// --- optional text validation ----------------------------------------------
-
 #[test]
 fn optional_text_is_trimmed_and_empty_becomes_none() {
     assert_eq!(
@@ -292,8 +276,6 @@ fn optional_text_rejects_over_max_with_field() {
     );
 }
 
-// --- score range validation -------------------------------------------------
-
 #[test]
 fn score_accepts_only_one_through_five_or_none() {
     for score in 1..=5 {
@@ -321,8 +303,6 @@ fn score_error_names_the_field() {
         Some(&json!("harus 1..5"))
     );
 }
-
-// --- DTO mapping ------------------------------------------------------------
 
 #[test]
 fn put_body_deserializes_all_fields() {
@@ -417,8 +397,6 @@ fn row_serializes_absent_total_score_as_null() {
     let value = serde_json::to_value(sample_row(None)).expect("serialize row");
     assert_eq!(value["skor_total"], Value::Null);
 }
-
-// --- handler request validation (no database reached) -----------------------
 
 #[tokio::test]
 async fn put_rejects_role_without_write_access() {

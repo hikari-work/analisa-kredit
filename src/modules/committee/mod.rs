@@ -1,5 +1,3 @@
-//! Loan committee (komite) module. SPEC/API.md §3.14, LCM-1..LCM-8.
-
 use std::collections::HashSet;
 
 use axum::extract::{Multipart, Path, Query, State};
@@ -41,7 +39,6 @@ use self::document_delete::*;
 mod document_download;
 use self::document_download::*;
 
-// Pure helpers and DTOs re-exported for the crate's integration tests.
 pub use self::decision::DecisionBody;
 pub use self::detail::{CollateralRow, collateral_description};
 pub use self::disposition::DispositionBody;

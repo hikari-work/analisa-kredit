@@ -1,11 +1,3 @@
-//! Pure unit coverage for analisa keuangan + repayment capacity.
-//!
-//! Everything here is deterministic: no Postgres, S3, network, sleeps, or
-//! wall-clock time. Money stays `Decimal` and every amount is asserted exactly.
-
-// The frozen harness trips `unused_assignments`; suppress it at the inclusion
-// site rather than editing tests/common/mod.rs.
-#[allow(unused_assignments)]
 mod common;
 
 use analisa_kredit::error::{ApiError, Code};
@@ -33,7 +25,6 @@ fn d(value: &str) -> Decimal {
     value.parse().expect("decimal literal")
 }
 
-/// Fixed timestamp so serialization never depends on the wall clock.
 fn at(value: &str) -> DateTime<Utc> {
     DateTime::parse_from_rfc3339(value)
         .expect("rfc3339 timestamp")
@@ -44,7 +35,6 @@ fn field<'a>(error: &'a ApiError, name: &str) -> Option<&'a str> {
     error.fields.as_ref()?.get(name)?.as_str()
 }
 
-/// The evidence figures from SPEC/06 §2 (form 060).
 fn spec_balance_sheet() -> BalanceSheetRow {
     BalanceSheetRow {
         aktiva_kas: d("100000000"),
@@ -88,10 +78,6 @@ fn spec_header_row(jenis_repayment: &str, periode_laporan: &str) -> HeaderRow {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Legacy wire code <-> DB enum label mapping
-// ---------------------------------------------------------------------------
-
 #[test]
 fn mapping_accepts_code_and_label() {
     assert_eq!(kind_label("1"), Some("USAHA_GT_100JT"));
@@ -127,10 +113,6 @@ fn mapping_rejects_unknown_codes_and_codes_are_case_sensitive() {
     assert_eq!(period_code("laporan_keuangan_terbaru"), None);
     assert_eq!(period_code("2"), None);
 }
-
-// ---------------------------------------------------------------------------
-// Validation shorthands
-// ---------------------------------------------------------------------------
 
 #[test]
 fn cif_must_be_sixteen_ascii_digits() {
@@ -192,10 +174,6 @@ fn ensure_draft_blocks_final_rows() {
     assert!(ensure_draft("DRAFT").is_ok());
 }
 
-// ---------------------------------------------------------------------------
-// Income statement item mapping
-// ---------------------------------------------------------------------------
-
 #[test]
 fn kind_item_normalizes_case_and_rejects_unknown() {
     assert_eq!(
@@ -247,10 +225,6 @@ fn combo_matrix_allows_only_the_four_valid_pairs() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Laba rugi computation
-// ---------------------------------------------------------------------------
-
 #[test]
 fn income_statement_matches_evidence_060() {
     let agg = spec_aggregate();
@@ -298,10 +272,6 @@ fn net_profit_subtracts_tax_and_household_costs() {
     assert_eq!(view.items[0].id, 7);
 }
 
-// ---------------------------------------------------------------------------
-// Neraca (balance sheet) computation
-// ---------------------------------------------------------------------------
-
 #[test]
 fn balance_sheet_matches_spec_totals() {
     let view = compute_balance_sheet(12, &spec_balance_sheet(), d("656273300"));
@@ -334,7 +304,7 @@ fn balance_sheet_matches_spec_totals() {
 #[test]
 fn balance_sheet_reports_imbalance_with_selisih_value() {
     let mut row = spec_balance_sheet();
-    row.aktiva_kas = d("98750000"); // 1.250.000 less than the evidence figure
+    row.aktiva_kas = d("98750000");
 
     let view = compute_balance_sheet(12, &row, d("656273300"));
 
@@ -388,10 +358,6 @@ fn balance_sheet_fixed_assets_net_of_depreciation() {
     assert_eq!(view.aktiva.total, view.aktiva.lancar_total + d("750"));
 }
 
-// ---------------------------------------------------------------------------
-// Repayment capacity computation
-// ---------------------------------------------------------------------------
-
 #[test]
 fn capacity_matches_evidence_060() {
     let c = compute_capacity(d("656273300"), d("36666667"), d("60998900"));
@@ -426,7 +392,6 @@ fn capacity_at_ratio_one_is_adequate() {
 
 #[test]
 fn capacity_rounds_annual_installment_and_ratio() {
-    // 33.333 * 12 = 399.996 -> 400.00; 400 / 400 = 1.0000.
     let c = compute_capacity(d("300"), d("100"), d("33.333"));
     assert_eq!(c.total_angsuran_bulanan, d("33.333"));
     assert_eq!(c.angsuran_tahunan, d("400"));
@@ -434,7 +399,6 @@ fn capacity_rounds_annual_installment_and_ratio() {
     assert_eq!(c.rasio, Some(Decimal::ONE));
     assert_eq!(c.status, "MEMADAI");
 
-    // 100 / 36 = 2.7777... -> 2.7778 (four decimal places).
     let c = compute_capacity(d("100"), Decimal::ZERO, d("3"));
     assert_eq!(c.angsuran_tahunan, d("36"));
     assert_eq!(c.rasio, Some(d("2.7778")));
@@ -469,10 +433,6 @@ fn capacity_caps_ratio_at_the_currency_column_limit() {
     assert_eq!(c.rasio, Some(d("999999.9999")));
     assert_eq!(c.status, "MEMADAI");
 }
-
-// ---------------------------------------------------------------------------
-// DTO serde mappings (detail / by-debitur response shapes)
-// ---------------------------------------------------------------------------
 
 #[test]
 fn header_maps_db_labels_to_legacy_codes() {
@@ -568,7 +528,6 @@ fn analysis_view_flattens_header_and_computed_totals() {
     };
     let value = serde_json::to_value(&view).expect("serialize analysis");
 
-    // #[serde(flatten)] puts the header fields at the top level.
     assert_eq!(value["id"], json!(12));
     assert_eq!(value["cif"], json!("3303160707740000"));
     assert_eq!(value["jenis_repayment"], json!("2"));
@@ -598,10 +557,6 @@ fn analysis_view_flattens_header_and_computed_totals() {
     );
     assert_eq!(value["repayment_capacity"]["rasio"].as_f64(), Some(0.9467));
 }
-
-// ---------------------------------------------------------------------------
-// List query pagination
-// ---------------------------------------------------------------------------
 
 #[test]
 fn pagination_defaults_to_first_page_of_twenty_five() {

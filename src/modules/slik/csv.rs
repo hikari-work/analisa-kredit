@@ -1,5 +1,3 @@
-//! CSV splitting and row parsing for SLIK import.
-
 use super::*;
 
 pub fn csv_split(line: &str) -> Vec<String> {

@@ -1,5 +1,3 @@
-//! Pendamping and penjamin parsing plus the role gates.
-
 use super::*;
 
 pub const READ_ROLES: [&str; 8] = [

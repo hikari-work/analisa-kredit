@@ -38,7 +38,6 @@ pub fn round_rp(v: Decimal) -> Decimal {
         * Decimal::from(100)
 }
 
-/// Round a money amount up to the next whole rupiah.
 pub fn round_rupiah_up(v: Decimal) -> Decimal {
     v.round_dp_with_strategy(0, RoundingStrategy::ToPositiveInfinity)
 }

@@ -1,5 +1,3 @@
-//! AKU-4: create.
-
 use super::*;
 
 #[derive(Deserialize)]
