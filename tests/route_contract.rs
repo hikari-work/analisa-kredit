@@ -94,6 +94,18 @@ async fn pengguna_create_is_registered_and_guarded() {
 }
 
 #[tokio::test]
+async fn cif_reservations_are_registered_and_guarded() {
+    for (method, path) in [
+        (Method::POST, "/api/v1/cif-reservations"),
+        (Method::DELETE, "/api/v1/cif-reservations/1234567890123456"),
+    ] {
+        let (status, body) = request_status(method, path).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "{path}");
+        assert_eq!(body["error"]["code"], "UNAUTHORIZED", "{path}");
+    }
+}
+
+#[tokio::test]
 async fn unknown_api_path_keeps_json_404() {
     let (status, body) = request_status(Method::GET, "/api/v1/tidak-ada").await;
     assert_eq!(status, StatusCode::NOT_FOUND);

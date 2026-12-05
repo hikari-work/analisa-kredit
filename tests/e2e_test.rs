@@ -28,6 +28,7 @@ use uuid::Uuid;
 
 use analisa_kredit::create_app;
 use analisa_kredit::modules::auth::hash_password;
+use analisa_kredit::modules::debtor::{consume_cif_tx, release_cif_tx, reserve_cif_tx};
 use analisa_kredit::state::AppState;
 
 use common::{Reply, db_state, json_request, send, unique_suffix};
@@ -58,8 +59,8 @@ async fn db_or_skip() -> Option<AppState> {
     state
 }
 
-/// A 16-digit CIF that cannot collide with seed data or a parallel test.
-fn unique_cif() -> String {
+/// A 16-digit NIK that cannot collide with seed data or a parallel test.
+fn unique_nik() -> String {
     static SEQ: AtomicU64 = AtomicU64::new(0);
     let n = SEQ.fetch_add(1, Ordering::Relaxed);
     format!(
@@ -419,7 +420,7 @@ async fn del_text_uuid(pool: &PgPool, sql: &str, a: &[String], b: &[Uuid]) {
 }
 
 fn debtor_body(
-    cif: &str,
+    nik: &str,
     nama_sesuai_id: &str,
     nama_lengkap: &str,
     nama_panggilan: &str,
@@ -427,7 +428,7 @@ fn debtor_body(
     tanggal_lahir: &str,
 ) -> Value {
     json!({
-        "cif": cif,
+        "nik": nik,
         "nama_sesuai_id": nama_sesuai_id,
         "nama_lengkap": nama_lengkap,
         "nama_panggilan": nama_panggilan,
@@ -806,7 +807,7 @@ async fn run_role_checks(h: &mut Harness) -> Result<(), String> {
     let create = post_json_as(
         &h.app,
         "/api/v1/debitur",
-        json!({"cif": unique_cif()}),
+        json!({"nik": unique_nik()}),
         &analis,
     )
     .await;
@@ -865,18 +866,16 @@ async fn run_lifecycle(h: &mut Harness) -> Result<(), String> {
     let (_analis_user, analis) = h.add_user("ANALIS").await?;
     let (_kacab_user, kacab) = h.add_user("KEPALA_CABANG").await?;
 
-    let cif_main = unique_cif();
-    let cif_guarantor = unique_cif();
-    h.track_cif(&cif_main);
-    h.track_cif(&cif_guarantor);
+    let nik_main = unique_nik();
+    let nik_guarantor = unique_nik();
 
-    // Debitur: create, detail, list.
+    // Debitur: create, detail, list. The server allocates the CIF.
     let created = ok(
         post_json_as(
             &h.app,
             "/api/v1/debitur",
             debtor_body(
-                &cif_main,
+                &nik_main,
                 "BUDI SANTOSO",
                 "Budi Santoso",
                 "Budi",
@@ -890,10 +889,16 @@ async fn run_lifecycle(h: &mut Harness) -> Result<(), String> {
         "create debitur",
     )?;
     ensure!(
-        created.json()["cif"].as_str() == Some(cif_main.as_str()),
-        "create debitur cif: {}",
+        created.json()["nik"].as_str() == Some(nik_main.as_str()),
+        "create debitur nik: {}",
         created.json()
     );
+    let cif_main = str_field(&created, "cif")?.to_string();
+    ensure!(
+        cif_main.len() == 16 && cif_main.bytes().all(|b| b.is_ascii_digit()),
+        "generated cif shape: {cif_main}"
+    );
+    h.track_cif(&cif_main);
     ensure!(
         created.json()["umur"].as_i64().unwrap_or(0) > 0,
         "create debitur umur: {}",
@@ -905,7 +910,7 @@ async fn run_lifecycle(h: &mut Harness) -> Result<(), String> {
             &h.app,
             "/api/v1/debitur",
             debtor_body(
-                &cif_guarantor,
+                &nik_guarantor,
                 "SITI AMINAH",
                 "Siti Aminah",
                 "Siti",
@@ -919,10 +924,12 @@ async fn run_lifecycle(h: &mut Harness) -> Result<(), String> {
         "create debitur penjamin",
     )?;
     ensure!(
-        guarantor.json()["cif"].as_str() == Some(cif_guarantor.as_str()),
-        "guarantor cif: {}",
+        guarantor.json()["nik"].as_str() == Some(nik_guarantor.as_str()),
+        "guarantor nik: {}",
         guarantor.json()
     );
+    let cif_guarantor = str_field(&guarantor, "cif")?.to_string();
+    h.track_cif(&cif_guarantor);
 
     let detail = ok(
         get_json(&h.app, &format!("/api/v1/debitur/{cif_main}"), &ao).await,
@@ -1643,6 +1650,909 @@ async fn run_lifecycle(h: &mut Harness) -> Result<(), String> {
         realized.json()
     );
 
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// CIF allocator and reservations (DB-backed).
+// ---------------------------------------------------------------------------
+
+/// Takes the production advisory lock inside a caller-owned transaction that
+/// will be rolled back, then clears every reservation row and the counter so the
+/// next allocation is deterministic. Returns `false` when `0000000000000001` is
+/// already a real debitur CIF, which makes the expected first number unprovable.
+async fn reset_allocator(
+    tx: &mut sqlx::Transaction<'_, sqlx::postgres::Postgres>,
+) -> Result<bool, String> {
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtext('debitur.cif.alloc'))")
+        .execute(&mut **tx)
+        .await
+        .map_err(|e| format!("advisory lock: {e}"))?;
+    let used: Option<(i32,)> =
+        sqlx::query_as("SELECT 1 FROM debitur WHERE cif = '0000000000000001'")
+            .fetch_optional(&mut **tx)
+            .await
+            .map_err(|e| format!("check cif 1: {e}"))?;
+    if used.is_some() {
+        return Ok(false);
+    }
+    sqlx::query("DELETE FROM debitur_cif_reservation")
+        .execute(&mut **tx)
+        .await
+        .map_err(|e| format!("clear reservations: {e}"))?;
+    sqlx::query("UPDATE debitur_cif_counter SET last_allocated=0 WHERE id=1")
+        .execute(&mut **tx)
+        .await
+        .map_err(|e| format!("reset counter: {e}"))?;
+    Ok(true)
+}
+
+/// POSTs a reservation and returns the server-issued CIF.
+async fn reserve_cif(app: &Router, token: &str) -> Result<String, String> {
+    let reply = ok(
+        send(
+            app,
+            json_request(
+                Method::POST,
+                "/api/v1/cif-reservations",
+                None,
+                Some(token),
+                None,
+            ),
+        )
+        .await,
+        StatusCode::OK,
+        "reserve cif",
+    )?;
+    Ok(str_field(&reply, "cif")?.to_string())
+}
+
+#[tokio::test]
+async fn cif_allocator_first_number_is_one() {
+    let Some(state) = db_or_skip().await else {
+        return;
+    };
+    let mut h = Harness::new(state).await;
+    let result = run_allocator_first(&mut h).await;
+    h.cleanup().await;
+    if let Err(e) = result {
+        panic!("cif_allocator_first_number_is_one: {e}");
+    }
+}
+
+async fn run_allocator_first(h: &mut Harness) -> Result<(), String> {
+    h.add_user("AO").await?;
+    let owner = *h.user_ids.last().ok_or("reserve owner missing")?;
+    let mut tx = h.pool.begin().await.map_err(|e| format!("begin: {e}"))?;
+    if !reset_allocator(&mut tx).await? {
+        tx.rollback().await.ok();
+        eprintln!("SKIP cif_allocator_first_number_is_one: 0000000000000001 already used");
+        return Ok(());
+    }
+    let reservation = reserve_cif_tx(&mut tx, owner)
+        .await
+        .map_err(|e| format!("reserve: {}", e.message))?;
+    ensure!(
+        reservation.cif == "0000000000000001",
+        "first allocated cif: {}",
+        reservation.cif
+    );
+    tx.rollback().await.map_err(|e| format!("rollback: {e}"))?;
+    Ok(())
+}
+
+#[tokio::test]
+async fn cif_allocator_reuses_released_number() {
+    let Some(state) = db_or_skip().await else {
+        return;
+    };
+    let mut h = Harness::new(state).await;
+    let result = run_allocator_reuse(&mut h).await;
+    h.cleanup().await;
+    if let Err(e) = result {
+        panic!("cif_allocator_reuses_released_number: {e}");
+    }
+}
+
+async fn run_allocator_reuse(h: &mut Harness) -> Result<(), String> {
+    let mut owners = Vec::new();
+    for _ in 0..3 {
+        h.add_user("AO").await?;
+        owners.push(*h.user_ids.last().ok_or("reserve owner missing")?);
+    }
+    let mut tx = h.pool.begin().await.map_err(|e| format!("begin: {e}"))?;
+    // The reuse assertion does not depend on CIF 1 being free, so keep going
+    // even when the reset helper reports it is already used.
+    let _ = reset_allocator(&mut tx).await?;
+    let a = reserve_cif_tx(&mut tx, owners[0])
+        .await
+        .map_err(|e| format!("reserve A: {}", e.message))?;
+    let b = reserve_cif_tx(&mut tx, owners[1])
+        .await
+        .map_err(|e| format!("reserve B: {}", e.message))?;
+    ensure!(
+        a.cif != b.cif,
+        "two live reservations shared a cif: {}",
+        a.cif
+    );
+    release_cif_tx(&mut tx, owners[0], &a.cif)
+        .await
+        .map_err(|e| format!("release A: {}", e.message))?;
+    let c = reserve_cif_tx(&mut tx, owners[2])
+        .await
+        .map_err(|e| format!("reserve C: {}", e.message))?;
+    ensure!(
+        c.cif == a.cif,
+        "released cif not reused: A={} B={} C={}",
+        a.cif,
+        b.cif,
+        c.cif
+    );
+    tx.rollback().await.map_err(|e| format!("rollback: {e}"))?;
+    Ok(())
+}
+
+#[tokio::test]
+async fn cif_allocator_consume_rejects_expired_reservation() {
+    let Some(state) = db_or_skip().await else {
+        return;
+    };
+    let mut h = Harness::new(state).await;
+    let result = run_consume_expired(&mut h).await;
+    h.cleanup().await;
+    if let Err(e) = result {
+        panic!("cif_allocator_consume_rejects_expired_reservation: {e}");
+    }
+}
+
+async fn run_consume_expired(h: &mut Harness) -> Result<(), String> {
+    h.add_user("AO").await?;
+    let owner = *h.user_ids.last().ok_or("reserve owner missing")?;
+    let cif = unique_nik();
+    // Insert and consume in one transaction, so no concurrent allocator can
+    // reclaim the row between the two steps.
+    let mut tx = h.pool.begin().await.map_err(|e| format!("begin: {e}"))?;
+    sqlx::query(
+        "INSERT INTO debitur_cif_reservation (cif, status, reserved_by, expires_at)
+         VALUES ($1, 'RESERVED', $2, now() - interval '1 minute')",
+    )
+    .bind(&cif)
+    .bind(owner)
+    .execute(&mut *tx)
+    .await
+    .map_err(|e| format!("insert expired reservation: {e}"))?;
+    let err = consume_cif_tx(&mut tx, owner, &cif)
+        .await
+        .err()
+        .ok_or("expired reservation was consumed")?;
+    tx.rollback().await.ok();
+    ensure!(
+        err.code == analisa_kredit::error::Code::Conflict,
+        "expired consume code: {:?}",
+        err.code
+    );
+    ensure!(
+        err.fields
+            .as_ref()
+            .and_then(|f| f.get("cif"))
+            .and_then(Value::as_str)
+            == Some("kedaluwarsa"),
+        "expired consume fields: {:?}",
+        err.fields
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn cif_allocator_parallel_reservations_are_distinct() {
+    let Some(state) = db_or_skip().await else {
+        return;
+    };
+    let mut h = Harness::new(state).await;
+    let result = run_allocator_parallel(&mut h).await;
+    h.cleanup().await;
+    if let Err(e) = result {
+        panic!("cif_allocator_parallel_reservations_are_distinct: {e}");
+    }
+}
+
+async fn run_allocator_parallel(h: &mut Harness) -> Result<(), String> {
+    let mut owners = Vec::new();
+    for _ in 0..4 {
+        h.add_user("AO").await?;
+        owners.push(*h.user_ids.last().ok_or("reserve owner missing")?);
+    }
+    let mut handles = Vec::new();
+    for owner in owners {
+        let pool = h.pool.clone();
+        handles.push(tokio::spawn(async move {
+            let mut tx = pool.begin().await.map_err(|e| format!("begin: {e}"))?;
+            let reservation = reserve_cif_tx(&mut tx, owner)
+                .await
+                .map_err(|e| format!("reserve: {}", e.message))?;
+            tx.commit().await.map_err(|e| format!("commit: {e}"))?;
+            Ok::<String, String>(reservation.cif)
+        }));
+    }
+    let mut cifs = Vec::new();
+    for handle in handles {
+        cifs.push(handle.await.map_err(|e| format!("join: {e}"))??);
+    }
+    let mut unique = cifs.clone();
+    unique.sort();
+    unique.dedup();
+    ensure!(
+        unique.len() == 4,
+        "parallel reservations not distinct: {cifs:?}"
+    );
+    sqlx::query("DELETE FROM debitur_cif_reservation WHERE cif::text = ANY($1::text[])")
+        .bind(&cifs)
+        .execute(&h.pool)
+        .await
+        .map_err(|e| format!("cleanup reservations: {e}"))?;
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// Create debitur: NIK validation, CIF reservation/consumption, allocation.
+// ---------------------------------------------------------------------------
+
+#[tokio::test]
+async fn create_debtor_rejects_unreserved_cif() {
+    let Some(state) = db_or_skip().await else {
+        return;
+    };
+    let mut h = Harness::new(state).await;
+    let result = run_create_unreserved_cif(&mut h).await;
+    h.cleanup().await;
+    if let Err(e) = result {
+        panic!("create_debtor_rejects_unreserved_cif: {e}");
+    }
+}
+
+async fn run_create_unreserved_cif(h: &mut Harness) -> Result<(), String> {
+    let (_user, ao) = h.add_user("AO").await?;
+    let mut body = debtor_body(
+        &unique_nik(),
+        "BUDI SANTOSO",
+        "Budi Santoso",
+        "Budi",
+        "l",
+        "1985-04-12",
+    );
+    body["cif"] = json!(unique_nik());
+    let reply = post_json_as(&h.app, "/api/v1/debitur", body, &ao).await;
+    ensure!(
+        reply.status == StatusCode::CONFLICT,
+        "unreserved cif status: {} {}",
+        reply.status,
+        reply.json()
+    );
+    ensure!(
+        reply.error_code() == Some("CONFLICT"),
+        "unreserved cif code: {}",
+        reply.json()
+    );
+    ensure!(
+        reply.json()["error"]["fields"]["cif"] == "tidak tersedia",
+        "unreserved cif field: {}",
+        reply.json()
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn create_debtor_rejects_expired_cif_reservation() {
+    let Some(state) = db_or_skip().await else {
+        return;
+    };
+    let mut h = Harness::new(state).await;
+    let result = run_create_expired_reservation(&mut h).await;
+    h.cleanup().await;
+    if let Err(e) = result {
+        panic!("create_debtor_rejects_expired_cif_reservation: {e}");
+    }
+}
+
+async fn run_create_expired_reservation(h: &mut Harness) -> Result<(), String> {
+    let (_user, ao) = h.add_user("AO").await?;
+    let owner = *h.user_ids.last().ok_or("reserve owner missing")?;
+    let cif = unique_nik();
+    // A large, non-sequential CIF: the allocator's next counter value always
+    // sorts first, so the row is never stolen. A concurrent allocator may still
+    // reclaim it to FREE lazily, which the endpoint also rejects with 409.
+    sqlx::query(
+        "INSERT INTO debitur_cif_reservation (cif, status, reserved_by, expires_at)
+         VALUES ($1, 'RESERVED', $2, now() - interval '1 minute')
+         ON CONFLICT (cif) DO UPDATE
+            SET status='RESERVED', reserved_by=EXCLUDED.reserved_by,
+                expires_at=EXCLUDED.expires_at",
+    )
+    .bind(&cif)
+    .bind(owner)
+    .execute(&h.pool)
+    .await
+    .map_err(|e| format!("insert expired reservation: {e}"))?;
+
+    let mut body = debtor_body(
+        &unique_nik(),
+        "BUDI SANTOSO",
+        "Budi Santoso",
+        "Budi",
+        "l",
+        "1985-04-12",
+    );
+    body["cif"] = json!(cif);
+    let reply = post_json_as(&h.app, "/api/v1/debitur", body, &ao).await;
+    ensure!(
+        reply.status == StatusCode::CONFLICT,
+        "expired reservation status: {} {}",
+        reply.status,
+        reply.json()
+    );
+    ensure!(
+        reply.error_code() == Some("CONFLICT"),
+        "expired reservation code: {}",
+        reply.json()
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn create_debtor_rejects_cif_reserved_by_another_user() {
+    let Some(state) = db_or_skip().await else {
+        return;
+    };
+    let mut h = Harness::new(state).await;
+    let result = run_create_foreign_reservation(&mut h).await;
+    h.cleanup().await;
+    if let Err(e) = result {
+        panic!("create_debtor_rejects_cif_reserved_by_another_user: {e}");
+    }
+}
+
+async fn run_create_foreign_reservation(h: &mut Harness) -> Result<(), String> {
+    let (_owner_user, owner_token) = h.add_user("AO").await?;
+    let (_other_user, other_token) = h.add_user("AO").await?;
+    let cif = reserve_cif(&h.app, &owner_token).await?;
+
+    let mut body = debtor_body(
+        &unique_nik(),
+        "BUDI SANTOSO",
+        "Budi Santoso",
+        "Budi",
+        "l",
+        "1985-04-12",
+    );
+    body["cif"] = json!(cif);
+    let reply = post_json_as(&h.app, "/api/v1/debitur", body, &other_token).await;
+    ensure!(
+        reply.status == StatusCode::FORBIDDEN,
+        "foreign reservation status: {} {}",
+        reply.status,
+        reply.json()
+    );
+    ensure!(
+        reply.error_code() == Some("FORBIDDEN"),
+        "foreign reservation code: {}",
+        reply.json()
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn create_debtor_rejects_duplicate_nik() {
+    let Some(state) = db_or_skip().await else {
+        return;
+    };
+    let mut h = Harness::new(state).await;
+    let result = run_create_duplicate_nik(&mut h).await;
+    h.cleanup().await;
+    if let Err(e) = result {
+        panic!("create_debtor_rejects_duplicate_nik: {e}");
+    }
+}
+
+async fn run_create_duplicate_nik(h: &mut Harness) -> Result<(), String> {
+    let (_user, ao) = h.add_user("AO").await?;
+    let nik = unique_nik();
+    let first = ok(
+        post_json_as(
+            &h.app,
+            "/api/v1/debitur",
+            debtor_body(
+                &nik,
+                "BUDI SANTOSO",
+                "Budi Santoso",
+                "Budi",
+                "l",
+                "1985-04-12",
+            ),
+            &ao,
+        )
+        .await,
+        StatusCode::CREATED,
+        "create first debitur",
+    )?;
+    h.track_cif(str_field(&first, "cif")?);
+
+    let second = post_json_as(
+        &h.app,
+        "/api/v1/debitur",
+        debtor_body(&nik, "BUDI LAIN", "Budi Lain", "Budi", "l", "1985-04-12"),
+        &ao,
+    )
+    .await;
+    ensure!(
+        second.status == StatusCode::CONFLICT,
+        "duplicate nik status: {} {}",
+        second.status,
+        second.json()
+    );
+    ensure!(
+        second.json()["error"]["fields"]["nik"] == "sudah terdaftar",
+        "duplicate nik field: {}",
+        second.json()
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn create_debtor_returns_generated_cif_and_submitted_nik() {
+    let Some(state) = db_or_skip().await else {
+        return;
+    };
+    let mut h = Harness::new(state).await;
+    let result = run_create_generated_cif(&mut h).await;
+    h.cleanup().await;
+    if let Err(e) = result {
+        panic!("create_debtor_returns_generated_cif_and_submitted_nik: {e}");
+    }
+}
+
+async fn run_create_generated_cif(h: &mut Harness) -> Result<(), String> {
+    let (_user, ao) = h.add_user("AO").await?;
+    let nik = unique_nik();
+    let reply = ok(
+        post_json_as(
+            &h.app,
+            "/api/v1/debitur",
+            debtor_body(
+                &nik,
+                "BUDI SANTOSO",
+                "Budi Santoso",
+                "Budi",
+                "l",
+                "1985-04-12",
+            ),
+            &ao,
+        )
+        .await,
+        StatusCode::CREATED,
+        "create debitur",
+    )?;
+    let cif = str_field(&reply, "cif")?.to_string();
+    ensure!(
+        cif.len() == 16 && cif.bytes().all(|b| b.is_ascii_digit()),
+        "generated cif shape: {cif}"
+    );
+    ensure!(
+        reply.json()["nik"].as_str() == Some(nik.as_str()),
+        "returned nik: {}",
+        reply.json()
+    );
+    h.track_cif(&cif);
+    Ok(())
+}
+
+#[tokio::test]
+async fn create_debtor_consumes_reserved_cif() {
+    let Some(state) = db_or_skip().await else {
+        return;
+    };
+    let mut h = Harness::new(state).await;
+    let result = run_create_consumes_reserved(&mut h).await;
+    h.cleanup().await;
+    if let Err(e) = result {
+        panic!("create_debtor_consumes_reserved_cif: {e}");
+    }
+}
+
+async fn run_create_consumes_reserved(h: &mut Harness) -> Result<(), String> {
+    let (_user, ao) = h.add_user("AO").await?;
+    let cif = reserve_cif(&h.app, &ao).await?;
+    let nik = unique_nik();
+    let mut body = debtor_body(
+        &nik,
+        "BUDI SANTOSO",
+        "Budi Santoso",
+        "Budi",
+        "l",
+        "1985-04-12",
+    );
+    body["cif"] = json!(cif);
+    let created = ok(
+        post_json_as(&h.app, "/api/v1/debitur", body, &ao).await,
+        StatusCode::CREATED,
+        "create with reserved cif",
+    )?;
+    ensure!(
+        str_field(&created, "cif")? == cif.as_str(),
+        "consumed cif: {}",
+        created.json()
+    );
+    ensure!(
+        created.json()["nik"].as_str() == Some(nik.as_str()),
+        "consumed nik: {}",
+        created.json()
+    );
+    h.track_cif(&cif);
+
+    let left: Option<(i32,)> = sqlx::query_as("SELECT 1 FROM debitur_cif_reservation WHERE cif=$1")
+        .bind(&cif)
+        .fetch_optional(&h.pool)
+        .await
+        .map_err(|e| format!("reservation lookup: {e}"))?;
+    ensure!(left.is_none(), "reservation row was not consumed for {cif}");
+
+    let detail = ok(
+        get_json(&h.app, &format!("/api/v1/debitur/{cif}"), &ao).await,
+        StatusCode::OK,
+        "detail by consumed cif",
+    )?;
+    ensure!(
+        detail.json()["nik"].as_str() == Some(nik.as_str()),
+        "detail nik: {}",
+        detail.json()
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn release_cif_route_frees_the_number() {
+    let Some(state) = db_or_skip().await else {
+        return;
+    };
+    let mut h = Harness::new(state).await;
+    let result = run_release_route(&mut h).await;
+    h.cleanup().await;
+    if let Err(e) = result {
+        panic!("release_cif_route_frees_the_number: {e}");
+    }
+}
+
+async fn run_release_route(h: &mut Harness) -> Result<(), String> {
+    let (_owner_user, owner) = h.add_user("AO").await?;
+    let (_other_user, other) = h.add_user("AO").await?;
+    let a = reserve_cif(&h.app, &owner).await?;
+    let b = reserve_cif(&h.app, &owner).await?;
+    ensure!(a != b, "two reservations shared a cif: {a}");
+
+    let foreign = send(
+        &h.app,
+        json_request(
+            Method::DELETE,
+            &format!("/api/v1/cif-reservations/{a}"),
+            None,
+            Some(&other),
+            None,
+        ),
+    )
+    .await;
+    ensure!(
+        foreign.status == StatusCode::FORBIDDEN,
+        "foreign release: {} {}",
+        foreign.status,
+        foreign.json()
+    );
+
+    let released = send(
+        &h.app,
+        json_request(
+            Method::DELETE,
+            &format!("/api/v1/cif-reservations/{a}"),
+            None,
+            Some(&owner),
+            None,
+        ),
+    )
+    .await;
+    ensure!(
+        released.status == StatusCode::NO_CONTENT,
+        "owner release: {} {}",
+        released.status,
+        released.json()
+    );
+
+    let c = reserve_cif(&h.app, &owner).await?;
+    ensure!(c == a, "released number not reused: A={a} B={b} C={c}");
+
+    for cif in [b, c] {
+        let _ = send(
+            &h.app,
+            json_request(
+                Method::DELETE,
+                &format!("/api/v1/cif-reservations/{cif}"),
+                None,
+                Some(&owner),
+                None,
+            ),
+        )
+        .await;
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn spouse_links_existing_debitur_only() {
+    let Some(state) = db_or_skip().await else {
+        return;
+    };
+    let mut h = Harness::new(state).await;
+    let result = run_spouse_relation_only(&mut h).await;
+    h.cleanup().await;
+    if let Err(e) = result {
+        panic!("spouse_links_existing_debitur_only: {e}");
+    }
+}
+
+async fn run_spouse_relation_only(h: &mut Harness) -> Result<(), String> {
+    let (_user, ao) = h.add_user("AO").await?;
+    let nik_a = unique_nik();
+    let nik_b = unique_nik();
+    let a = ok(
+        post_json_as(
+            &h.app,
+            "/api/v1/debitur",
+            debtor_body(
+                &nik_a,
+                "SUAMI DEBITUR",
+                "Suami Debitur",
+                "Suami",
+                "l",
+                "1985-04-12",
+            ),
+            &ao,
+        )
+        .await,
+        StatusCode::CREATED,
+        "create debtor A",
+    )?;
+    let b = ok(
+        post_json_as(
+            &h.app,
+            "/api/v1/debitur",
+            debtor_body(
+                &nik_b,
+                "ISTRI DEBITUR",
+                "Istri Debitur",
+                "Istri",
+                "p",
+                "1987-02-03",
+            ),
+            &ao,
+        )
+        .await,
+        StatusCode::CREATED,
+        "create debtor B",
+    )?;
+    let cif_a = str_field(&a, "cif")?.to_string();
+    let cif_b = str_field(&b, "cif")?.to_string();
+    h.track_cif(&cif_a);
+    h.track_cif(&cif_b);
+
+    let relation = json!({
+        "pasangan_cif": cif_b,
+        "status_pasangan": "1",
+        "nomor_akta_perkawinan": "21/21/IV/1994"
+    });
+    let linked = ok(
+        post_json_as(
+            &h.app,
+            &format!("/api/v1/debitur/{cif_a}/pasangan"),
+            relation,
+            &ao,
+        )
+        .await,
+        StatusCode::CREATED,
+        "link existing spouse",
+    )?;
+    ensure!(
+        linked.json()["pasangan"]["cif"].as_str() == Some(cif_b.as_str()),
+        "linked partner: {}",
+        linked.json()
+    );
+
+    // The relation endpoint must not touch the selected debtor's profile.
+    let partner = ok(
+        get_json(&h.app, &format!("/api/v1/debitur/{cif_b}"), &ao).await,
+        StatusCode::OK,
+        "partner detail after link",
+    )?;
+    ensure!(
+        partner.json()["nik"].as_str() == Some(nik_b.as_str()),
+        "partner nik changed: {}",
+        partner.json()
+    );
+    ensure!(
+        partner.json()["nama_sesuai_id"] == json!("ISTRI DEBITUR"),
+        "partner name changed: {}",
+        partner.json()
+    );
+
+    let missing = unique_nik();
+    let reply = post_json_as(
+        &h.app,
+        &format!("/api/v1/debitur/{cif_a}/pasangan"),
+        json!({
+            "pasangan_cif": missing,
+            "status_pasangan": "1",
+            "nomor_akta_perkawinan": "22/22/IV/1994"
+        }),
+        &ao,
+    )
+    .await;
+    ensure!(
+        reply.status == StatusCode::UNPROCESSABLE_ENTITY,
+        "unregistered partner: {} {}",
+        reply.status,
+        reply.json()
+    );
+    ensure!(
+        reply.json()["error"]["fields"]["pasangan_cif"] == "belum terdaftar sebagai debitur",
+        "unregistered partner field: {}",
+        reply.json()
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn update_debtor_changes_nik_and_rejects_duplicate() {
+    let Some(state) = db_or_skip().await else {
+        return;
+    };
+    let mut h = Harness::new(state).await;
+    let result = run_update_nik(&mut h).await;
+    h.cleanup().await;
+    if let Err(e) = result {
+        panic!("update_debtor_changes_nik_and_rejects_duplicate: {e}");
+    }
+}
+
+async fn run_update_nik(h: &mut Harness) -> Result<(), String> {
+    let (_user, ao) = h.add_user("AO").await?;
+    let nik_a = unique_nik();
+    let nik_b = unique_nik();
+    let a = ok(
+        post_json_as(
+            &h.app,
+            "/api/v1/debitur",
+            debtor_body(&nik_a, "DEBITUR A", "Debitur A", "A", "l", "1985-04-12"),
+            &ao,
+        )
+        .await,
+        StatusCode::CREATED,
+        "create debtor A",
+    )?;
+    let b = ok(
+        post_json_as(
+            &h.app,
+            "/api/v1/debitur",
+            debtor_body(&nik_b, "DEBITUR B", "Debitur B", "B", "p", "1987-02-03"),
+            &ao,
+        )
+        .await,
+        StatusCode::CREATED,
+        "create debtor B",
+    )?;
+    let cif_a = str_field(&a, "cif")?.to_string();
+    let cif_b = str_field(&b, "cif")?.to_string();
+    h.track_cif(&cif_a);
+    h.track_cif(&cif_b);
+
+    let duplicate = put_json_as(
+        &h.app,
+        &format!("/api/v1/debitur/{cif_a}"),
+        json!({"nik": nik_b}),
+        &ao,
+    )
+    .await;
+    ensure!(
+        duplicate.status == StatusCode::CONFLICT,
+        "duplicate update: {} {}",
+        duplicate.status,
+        duplicate.json()
+    );
+    ensure!(
+        duplicate.json()["error"]["fields"]["nik"] == "sudah terdaftar",
+        "duplicate update field: {}",
+        duplicate.json()
+    );
+
+    let fresh = unique_nik();
+    let updated = ok(
+        put_json_as(
+            &h.app,
+            &format!("/api/v1/debitur/{cif_a}"),
+            json!({"nik": fresh}),
+            &ao,
+        )
+        .await,
+        StatusCode::OK,
+        "update nik",
+    )?;
+    ensure!(
+        updated.json()["nik"].as_str() == Some(fresh.as_str()),
+        "updated nik: {}",
+        updated.json()
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn cif_allocator_reclaims_expired_and_reuses_smallest() {
+    let Some(state) = db_or_skip().await else {
+        return;
+    };
+    let mut h = Harness::new(state).await;
+    let result = run_allocator_reclaim(&mut h).await;
+    h.cleanup().await;
+    if let Err(e) = result {
+        panic!("cif_allocator_reclaims_expired_and_reuses_smallest: {e}");
+    }
+}
+
+async fn run_allocator_reclaim(h: &mut Harness) -> Result<(), String> {
+    let mut owners = Vec::new();
+    for _ in 0..2 {
+        h.add_user("AO").await?;
+        owners.push(*h.user_ids.last().ok_or("reserve owner missing")?);
+    }
+    let mut tx = h.pool.begin().await.map_err(|e| format!("begin: {e}"))?;
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtext('debitur.cif.alloc'))")
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| format!("advisory lock: {e}"))?;
+    sqlx::query("DELETE FROM debitur_cif_reservation")
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| format!("clear reservations: {e}"))?;
+    sqlx::query("UPDATE debitur_cif_counter SET last_allocated=9000000000000005 WHERE id=1")
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| format!("set counter: {e}"))?;
+    for (cif, owner) in [
+        ("9000000000000003", owners[0]),
+        ("9000000000000005", owners[1]),
+    ] {
+        sqlx::query(
+            "INSERT INTO debitur_cif_reservation (cif, status, reserved_by, expires_at)
+             VALUES ($1, 'RESERVED', $2, now() - interval '1 minute')",
+        )
+        .bind(cif)
+        .bind(owner)
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| format!("insert expired {cif}: {e}"))?;
+    }
+
+    let first = reserve_cif_tx(&mut tx, owners[0])
+        .await
+        .map_err(|e| format!("reserve smallest: {}", e.message))?;
+    ensure!(
+        first.cif == "9000000000000003",
+        "smallest free not reissued: {}",
+        first.cif
+    );
+    let second = reserve_cif_tx(&mut tx, owners[1])
+        .await
+        .map_err(|e| format!("reserve next: {}", e.message))?;
+    ensure!(
+        second.cif == "9000000000000005",
+        "second free not reissued: {}",
+        second.cif
+    );
+    tx.rollback().await.map_err(|e| format!("rollback: {e}"))?;
     Ok(())
 }
 

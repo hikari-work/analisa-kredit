@@ -140,7 +140,7 @@ pub(super) async fn serve(
 
     let code_str = def.kode.to_string();
     let doc = build_doc(
-        &st.pool, &code_str, &def.nama, debtor_id, credit_id, &debtor, &credit, &labels,
+        &st.pool, &code_str, &def.nama, credit_id, &debtor, &credit, &labels,
     )
     .await;
     let pdf = doc.into_pdf();
@@ -190,7 +190,8 @@ pub fn pdf_response(pdf: Vec<u8>, filename: &str) -> ApiResult<Response> {
     Ok(resp)
 }
 
-pub(super) const DEBTOR_SQL: &str = "SELECT d.nama_sesuai_id AS nama, d.alamat, d.rt, d.rw,
+pub(super) const DEBTOR_SQL: &str =
+    "SELECT d.cif, d.nik AS nik, d.nama_sesuai_id AS nama, d.alamat, d.rt, d.rw,
         ds.nama AS desa, kc.nama AS kecamatan, kb.nama AS kabupaten, pv.nama AS provinsi
    FROM debitur d
    LEFT JOIN ref_desa ds ON ds.kode = d.kode_desa
@@ -205,6 +206,8 @@ pub(super) const CREDIT_SQL: &str = "SELECT status, plafon, jangka_waktu, jumlah
 
 #[derive(sqlx::FromRow)]
 pub struct DebtorInfo {
+    pub cif: String,
+    pub nik: String,
     pub nama: String,
     pub alamat: Option<String>,
     pub rt: String,
@@ -255,7 +258,6 @@ pub async fn build_doc(
     pool: &PgPool,
     code: &str,
     report_name: &str,
-    debtor_id: &str,
     credit_id: &str,
     debtor: &DebtorInfo,
     credit: &CreditInfo,
@@ -263,7 +265,7 @@ pub async fn build_doc(
 ) -> Doc {
     let mut d = Doc::new(format!("{code} - {report_name}"));
     d.kv("Debitur", &debtor.nama);
-    d.kv("NIK", debtor_id);
+    d.kv("NIK", &debtor.nik);
     d.kv("Alamat", full_address(debtor));
     d.kv("Kredit", credit_id);
     d.kv("Plafon", format!("Rp {}", credit.plafon));
@@ -301,7 +303,7 @@ pub async fn build_doc(
                       ORDER BY (a.id_kredit = $2) DESC, a.id DESC
                       LIMIT 1",
             )
-            .bind(debtor_id)
+            .bind(&debtor.cif)
             .bind(credit_id)
             .fetch_optional(pool)
             .await
@@ -326,7 +328,7 @@ pub async fn build_doc(
                         COALESCE(SUM(tunggakan_pokok + tunggakan_bunga), 0)
                    FROM slik WHERE cif = $1 AND deleted_at IS NULL",
             )
-            .bind(debtor_id)
+            .bind(&debtor.cif)
             .fetch_optional(pool)
             .await
             .ok()
