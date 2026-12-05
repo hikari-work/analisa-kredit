@@ -2,6 +2,18 @@
 
 use super::*;
 
+pub const ROLES: [&str; 9] = [
+    "ADMIN",
+    "AO",
+    "ANALIS",
+    "KOMITE",
+    "KEPALA_CABANG",
+    "KEPALA_WILAYAH",
+    "DIREKTUR_BISNIS",
+    "DIREKTUR_UTAMA",
+    "AUDITOR",
+];
+
 pub const ISS: &str = "analisa-kredit";
 pub const AUD: &str = "analisa-kredit-spa";
 pub const ACCESS_TTL: i64 = 300;

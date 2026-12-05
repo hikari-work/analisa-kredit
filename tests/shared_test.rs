@@ -472,6 +472,15 @@ fn client_ip_trims_surrounding_whitespace() {
 }
 
 #[test]
+fn client_ip_is_none_for_unparseable_values() {
+    assert_eq!(client_ip(&headers_with("x-forwarded-for", "unknown")), None);
+    assert_eq!(
+        client_ip(&headers_with("x-forwarded-for", "203.0.113.7:443")),
+        None
+    );
+}
+
+#[test]
 fn client_ip_is_none_without_the_header() {
     assert_eq!(client_ip(&HeaderMap::new()), None);
 }

@@ -11,7 +11,7 @@ use tower_http::trace::TraceLayer;
 use crate::error::ApiError;
 use crate::modules::{
     auth, collateral, committee, credit_application, credit_code, debtor, financial_analysis,
-    five_c_analysis, guarantor, photo, reference, report, simulation, slik,
+    five_c_analysis, guarantor, photo, reference, report, simulation, slik, user,
 };
 use crate::state::AppState;
 
@@ -110,7 +110,8 @@ pub fn build(st: AppState) -> Router {
         .merge(credit_code::router())
         .merge(simulation::router())
         .merge(report::router())
-        .merge(committee::router());
+        .merge(committee::router())
+        .merge(user::router());
 
     let router = if std::path::Path::new("web/dist/index.html").exists() {
         api.fallback(spa_or_api_404)

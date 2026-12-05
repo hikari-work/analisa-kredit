@@ -28,22 +28,27 @@ pub fn dummy_hash() -> &'static str {
 }
 
 pub fn check_password_policy(password: &str, username: &str) -> ApiResult<()> {
+    check_password_policy_for("password_baru", password, username)
+}
+
+/// Same policy as [`check_password_policy`], with the error field chosen by the caller.
+pub fn check_password_policy_for(field: &str, password: &str, username: &str) -> ApiResult<()> {
     if password.len() < 10 || password.len() > 128 {
         return Err(ApiError::validation("Password minimal 10 karakter.")
-            .field("password_baru", "minimal 10 karakter"));
+            .field(field, "minimal 10 karakter"));
     }
     let has_letter = password.chars().any(|c| c.is_alphabetic());
     let has_digit = password.chars().any(|c| c.is_ascii_digit());
     if !has_letter || !has_digit {
         return Err(
             ApiError::validation("Password harus memuat huruf dan angka.")
-                .field("password_baru", "harus memuat huruf dan angka"),
+                .field(field, "harus memuat huruf dan angka"),
         );
     }
     if password.eq_ignore_ascii_case(username) {
         return Err(
             ApiError::validation("Password tidak boleh sama dengan username.")
-                .field("password_baru", "tidak boleh sama dengan username"),
+                .field(field, "tidak boleh sama dengan username"),
         );
     }
     Ok(())

@@ -1,6 +1,7 @@
 use axum::http::HeaderMap;
 use serde_json::Value;
 use sqlx::PgExecutor;
+use std::net::IpAddr;
 use uuid::Uuid;
 
 #[allow(clippy::too_many_arguments)]
@@ -38,6 +39,8 @@ pub fn client_ip(headers: &HeaderMap) -> Option<String> {
         .get("x-forwarded-for")
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.split(',').next())
-        .map(|s| s.trim().to_string())
+        .map(str::trim)
         .filter(|s| !s.is_empty())
+        .and_then(|s| s.parse::<IpAddr>().ok())
+        .map(|ip| ip.to_string())
 }
