@@ -1,6 +1,3 @@
-//! Authentication: JWT (5 min), refresh rotation, CSRF, password policy,
-//! forced-change guard, bootstrap admin.
-
 use argon2::Argon2;
 use argon2::password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
 use axum::extract::{FromRequestParts, Request, State};

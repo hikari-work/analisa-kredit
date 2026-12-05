@@ -1,20 +1,3 @@
-//! End-to-end HTTP tests against the real dev Postgres.
-//!
-//! Each test drives the composed router (`create_app`) through HTTP and checks
-//! the observable contract only: status, headers, JSON envelope, and money
-//! values. When `DATABASE_URL` is unreachable the tests print a skip line and
-//! return, so `cargo test` still passes on a bare checkout.
-//!
-//! Binary uploads (`POST /foto`, `POST /komite/{id}/berkas`, `GET /foto/{id}/file`)
-//! need a live S3/MinIO bucket and are intentionally not exercised here.
-//!
-//! Isolation: every row is created under a `unique_suffix()`-derived username
-//! or a 16-digit CIF derived from the process id and an atomic counter. Cleanup
-//! deletes only rows owned by those users (explicit ids plus `created_by` /
-//! `dibuat_oleh` on the dedicated test users), never seed or reference tables.
-
-// The frozen harness carries one benign `unused_assignments` warning.
-#[allow(unused_assignments)]
 mod common;
 
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -33,7 +16,6 @@ use analisa_kredit::state::AppState;
 
 use common::{Reply, db_state, json_request, send, unique_suffix};
 
-/// Password shared by the temporary test users. It never leaves the test.
 const TEST_PASSWORD: &str = "E2ePass12345";
 
 macro_rules! ensure {
@@ -44,13 +26,10 @@ macro_rules! ensure {
     };
 }
 
-/// Money/score comparison with an explicit tolerance, so the assertion is a
-/// plain boolean rather than a negated float comparison.
 fn approx(actual: f64, expected: f64, tolerance: f64) -> bool {
     (actual - expected).abs() < tolerance
 }
 
-/// `db_state()` with the required skip message on a bare checkout.
 async fn db_or_skip() -> Option<AppState> {
     let state = db_state().await;
     if state.is_none() {
@@ -59,7 +38,6 @@ async fn db_or_skip() -> Option<AppState> {
     state
 }
 
-/// A 16-digit NIK that cannot collide with seed data or a parallel test.
 fn unique_nik() -> String {
     static SEQ: AtomicU64 = AtomicU64::new(0);
     let n = SEQ.fetch_add(1, Ordering::Relaxed);
@@ -127,8 +105,6 @@ fn set_cookie(reply: &Reply, name: &str) -> Option<String> {
         })
 }
 
-/// Builds the refresh/logout request: the API reads the token from the cookie
-/// and the CSRF secret from both the cookie and the `x-csrf-token` header.
 fn cookie_request(
     uri: &str,
     refresh_token: &str,
@@ -151,7 +127,6 @@ fn cookie_request(
     builder.body(Body::empty()).expect("request")
 }
 
-/// Test-owned users plus the ids needed to delete only this test's rows.
 struct Harness {
     app: Router,
     pool: PgPool,
@@ -165,8 +140,6 @@ struct Harness {
 }
 
 impl Harness {
-    /// Uses the configured admin office when it exists, otherwise any active
-    /// office, so the same suite works on the dev DB and a freshly migrated one.
     async fn new(state: AppState) -> Self {
         let app = create_app(state.clone());
         let configured = state.cfg.bootstrap_admin_kode_kantor.clone();
@@ -233,7 +206,6 @@ impl Harness {
             .ok_or_else(|| format!("login {username}: no access_token body={}", reply.json()))
     }
 
-    /// Inserts a dedicated user and returns `(username, access_token)`.
     async fn add_user(&mut self, role: &str) -> Result<(String, String), String> {
         let username = format!("e2e{}", unique_suffix());
         let hash = hash_password(TEST_PASSWORD).map_err(|e| e.message.clone())?;
@@ -279,7 +251,6 @@ impl Harness {
         self.agunans.push(id.to_string());
     }
 
-    /// Deletes, in reverse FK order, only the rows this test created.
     async fn cleanup(&self) {
         let users = &self.user_ids;
         let usernames = &self.usernames;
@@ -287,7 +258,6 @@ impl Harness {
         let credits = &self.credits;
         let agunans = &self.agunans;
 
-        // Link rows first: agunan_kredit blocks both permohonan and agunan.
         del_text_uuid(
             &self.pool,
             "DELETE FROM agunan_kredit
@@ -306,7 +276,6 @@ impl Harness {
             users,
         )
         .await;
-        // Cascades komite_*, deviasi, permohonan_penjamin and slik rows.
         del_text_uuid(
             &self.pool,
             "DELETE FROM permohonan_kredit
@@ -323,7 +292,6 @@ impl Harness {
             users,
         )
         .await;
-        // Cascades neraca, laba_rugi, items and repayment_capacity.
         del_text_uuid(
             &self.pool,
             "DELETE FROM analisa_keuangan
@@ -512,10 +480,6 @@ fn assert_pdf(reply: &Reply, what: &str) -> Result<(), String> {
     Ok(())
 }
 
-// ---------------------------------------------------------------------------
-// Auth: login, me, refresh rotation/reuse, CSRF, logout.
-// ---------------------------------------------------------------------------
-
 #[tokio::test]
 async fn auth_login_me_refresh_csrf_and_logout() {
     let Some(state) = db_or_skip().await else {
@@ -532,7 +496,6 @@ async fn auth_login_me_refresh_csrf_and_logout() {
 async fn run_auth(h: &mut Harness) -> Result<(), String> {
     let (username, token) = h.add_user("AO").await?;
 
-    // Login response shape and cookie issuance.
     let login = ok(
         h.login_reply(&username, TEST_PASSWORD).await,
         StatusCode::OK,
@@ -567,7 +530,6 @@ async fn run_auth(h: &mut Harness) -> Result<(), String> {
     let rt1 = set_cookie(&login, "bsy_rt").ok_or("login: bsy_rt cookie missing")?;
     let csrf1 = set_cookie(&login, "bsy_csrf").ok_or("login: bsy_csrf cookie missing")?;
 
-    // Authenticated /me and the unauthenticated rejection.
     let me = ok(
         get_json(&h.app, "/api/v1/auth/me", &token1).await,
         StatusCode::OK,
@@ -592,7 +554,6 @@ async fn run_auth(h: &mut Harness) -> Result<(), String> {
         unauth.json()
     );
 
-    // Wrong password.
     let bad = ok(
         h.login_reply(&username, "salah-sekali").await,
         StatusCode::UNAUTHORIZED,
@@ -604,7 +565,6 @@ async fn run_auth(h: &mut Harness) -> Result<(), String> {
         bad.json()
     );
 
-    // Refresh rotates the token.
     let rotated = ok(
         send(
             &h.app,
@@ -629,7 +589,6 @@ async fn run_auth(h: &mut Harness) -> Result<(), String> {
         rotated.json()
     );
 
-    // CSRF double-submit failures are rejected before the token is claimed.
     let no_csrf = send(
         &h.app,
         cookie_request("/api/v1/auth/refresh", &rt2, Some(&csrf2), &h.origin, None),
@@ -659,7 +618,6 @@ async fn run_auth(h: &mut Harness) -> Result<(), String> {
         wrong_csrf.json()
     );
 
-    // Second rotation succeeds and yields a third token.
     let rotated2 = ok(
         send(
             &h.app,
@@ -679,7 +637,6 @@ async fn run_auth(h: &mut Harness) -> Result<(), String> {
     let csrf3 = set_cookie(&rotated2, "bsy_csrf").ok_or("refresh #2: bsy_csrf cookie missing")?;
     ensure!(rt3 != rt2, "refresh #2 did not rotate bsy_rt");
 
-    // Reusing an already-rotated refresh token is rejected.
     let reuse = send(
         &h.app,
         cookie_request(
@@ -698,7 +655,6 @@ async fn run_auth(h: &mut Harness) -> Result<(), String> {
         reuse.json()
     );
 
-    // Fresh login, then logout clears the session and revokes its token.
     let login2 = ok(
         h.login_reply(&username, TEST_PASSWORD).await,
         StatusCode::OK,
@@ -754,7 +710,6 @@ async fn run_auth(h: &mut Harness) -> Result<(), String> {
         after_logout.json()
     );
 
-    // The token minted by the first add_user/login flow is still valid.
     let me_again = ok(
         get_json(&h.app, "/api/v1/auth/me", &token).await,
         StatusCode::OK,
@@ -767,10 +722,6 @@ async fn run_auth(h: &mut Harness) -> Result<(), String> {
     );
     Ok(())
 }
-
-// ---------------------------------------------------------------------------
-// Role and office enforcement.
-// ---------------------------------------------------------------------------
 
 #[tokio::test]
 async fn role_and_office_are_enforced() {
@@ -789,7 +740,6 @@ async fn run_role_checks(h: &mut Harness) -> Result<(), String> {
     let (ao_user, ao) = h.add_user("AO").await?;
     let (_analis_user, analis) = h.add_user("ANALIS").await?;
 
-    // Admin/AUDITOR-only audit log: a low-privilege AO is denied.
     let audit = get_json(&h.app, "/api/v1/audit", &ao).await;
     ensure!(
         audit.status == StatusCode::FORBIDDEN,
@@ -803,7 +753,6 @@ async fn run_role_checks(h: &mut Harness) -> Result<(), String> {
         audit.json()
     );
 
-    // ANALIS may not create a debitur (ADMIN/AO only).
     let create = post_json_as(
         &h.app,
         "/api/v1/debitur",
@@ -818,7 +767,6 @@ async fn run_role_checks(h: &mut Harness) -> Result<(), String> {
         create.json()
     );
 
-    // Office scoping: an AO cannot create a permohonan outside its office.
     let mut body = permohonan_body("3303160707740009", &ao_user);
     body["kode_kantor"] = json!("9999");
     let scoped = post_json_as(&h.app, "/api/v1/permohonan", body, &ao).await;
@@ -834,7 +782,6 @@ async fn run_role_checks(h: &mut Harness) -> Result<(), String> {
         scoped.json()
     );
 
-    // The AO token itself is valid.
     let me = ok(
         get_json(&h.app, "/api/v1/auth/me", &ao).await,
         StatusCode::OK,
@@ -843,10 +790,6 @@ async fn run_role_checks(h: &mut Harness) -> Result<(), String> {
     ensure!(me.json()["role"] == "AO", "AO me: {}", me.json());
     Ok(())
 }
-
-// ---------------------------------------------------------------------------
-// Cross-module lifecycle.
-// ---------------------------------------------------------------------------
 
 #[tokio::test]
 async fn cross_module_credit_lifecycle() {
@@ -869,7 +812,6 @@ async fn run_lifecycle(h: &mut Harness) -> Result<(), String> {
     let nik_main = unique_nik();
     let nik_guarantor = unique_nik();
 
-    // Debitur: create, detail, list. The server allocates the CIF.
     let created = ok(
         post_json_as(
             &h.app,
@@ -958,7 +900,6 @@ async fn run_lifecycle(h: &mut Harness) -> Result<(), String> {
         listed.json()
     );
 
-    // Permohonan kredit: create, detail, list.
     let permohonan = ok(
         post_json_as(
             &h.app,
@@ -1018,7 +959,6 @@ async fn run_lifecycle(h: &mut Harness) -> Result<(), String> {
         permohonan_list.json()
     );
 
-    // Deviasi (PRM-9), still on a DRAFT credit.
     let deviation = ok(
         post_json_as(
             &h.app,
@@ -1055,7 +995,6 @@ async fn run_lifecycle(h: &mut Harness) -> Result<(), String> {
         deviations.json()
     );
 
-    // Agunan: create (links to the credit and the guarantor debitur), list, detail.
     let agunan = ok(
         post_json_as(
             &h.app,
@@ -1124,7 +1063,6 @@ async fn run_lifecycle(h: &mut Harness) -> Result<(), String> {
         agunan_detail.json()
     );
 
-    // Analisa keuangan: create, neraca, laba rugi + item, repayment capacity.
     let analisa = ok(
         post_json_as(
             &h.app,
@@ -1230,7 +1168,6 @@ async fn run_lifecycle(h: &mut Harness) -> Result<(), String> {
         capacity.json()
     );
 
-    // Analisa 5C: upsert, read, history.
     let five_c = ok(
         put_json_as(
             &h.app,
@@ -1284,7 +1221,6 @@ async fn run_lifecycle(h: &mut Harness) -> Result<(), String> {
         history.json()
     );
 
-    // SLIK: create, list, summary.
     let slik = ok(
         post_json_as(
             &h.app,
@@ -1343,7 +1279,6 @@ async fn run_lifecycle(h: &mut Harness) -> Result<(), String> {
     let baki = f64_field(&summary, "total_bakidebet")?;
     ensure!(approx(baki, 4_931_088.0, 0.01), "total_bakidebet: {baki}");
 
-    // Sandi kredit: upsert, read, reference lists.
     let sandi = ok(
         put_json_as(
             &h.app,
@@ -1392,7 +1327,6 @@ async fn run_lifecycle(h: &mut Harness) -> Result<(), String> {
         "sandi refs",
     )?;
 
-    // Simulasi: compute, save, read, PDF.
     let sim_body = json!({
         "jumlah_kredit": 550_000_000,
         "jangka_waktu": 24,
@@ -1444,7 +1378,6 @@ async fn run_lifecycle(h: &mut Harness) -> Result<(), String> {
     );
     assert_pdf(&sim_pdf, "simulasi pdf")?;
 
-    // Laporan: catalog and both PDF paths.
     let catalog = ok(
         get_json(&h.app, "/api/v1/laporan/catalog", &ao).await,
         StatusCode::OK,
@@ -1501,7 +1434,6 @@ async fn run_lifecycle(h: &mut Harness) -> Result<(), String> {
     );
     assert_pdf(&alias_pdf, "laporan pdf alias")?;
 
-    // Ajukan, committee dispositions/decision, then status transitions.
     let submitted = ok(
         post_json_as(
             &h.app,
@@ -1653,14 +1585,6 @@ async fn run_lifecycle(h: &mut Harness) -> Result<(), String> {
     Ok(())
 }
 
-// ---------------------------------------------------------------------------
-// CIF allocator and reservations (DB-backed).
-// ---------------------------------------------------------------------------
-
-/// Takes the production advisory lock inside a caller-owned transaction that
-/// will be rolled back, then clears every reservation row and the counter so the
-/// next allocation is deterministic. Returns `false` when `0000000000000001` is
-/// already a real debitur CIF, which makes the expected first number unprovable.
 async fn reset_allocator(
     tx: &mut sqlx::Transaction<'_, sqlx::postgres::Postgres>,
 ) -> Result<bool, String> {
@@ -1687,7 +1611,6 @@ async fn reset_allocator(
     Ok(true)
 }
 
-/// POSTs a reservation and returns the server-issued CIF.
 async fn reserve_cif(app: &Router, token: &str) -> Result<String, String> {
     let reply = ok(
         send(
@@ -1761,8 +1684,6 @@ async fn run_allocator_reuse(h: &mut Harness) -> Result<(), String> {
         owners.push(*h.user_ids.last().ok_or("reserve owner missing")?);
     }
     let mut tx = h.pool.begin().await.map_err(|e| format!("begin: {e}"))?;
-    // The reuse assertion does not depend on CIF 1 being free, so keep going
-    // even when the reset helper reports it is already used.
     let _ = reset_allocator(&mut tx).await?;
     let a = reserve_cif_tx(&mut tx, owners[0])
         .await
@@ -1809,8 +1730,6 @@ async fn run_consume_expired(h: &mut Harness) -> Result<(), String> {
     h.add_user("AO").await?;
     let owner = *h.user_ids.last().ok_or("reserve owner missing")?;
     let cif = unique_nik();
-    // Insert and consume in one transaction, so no concurrent allocator can
-    // reclaim the row between the two steps.
     let mut tx = h.pool.begin().await.map_err(|e| format!("begin: {e}"))?;
     sqlx::query(
         "INSERT INTO debitur_cif_reservation (cif, status, reserved_by, expires_at)
@@ -1893,10 +1812,6 @@ async fn run_allocator_parallel(h: &mut Harness) -> Result<(), String> {
     Ok(())
 }
 
-// ---------------------------------------------------------------------------
-// Create debitur: NIK validation, CIF reservation/consumption, allocation.
-// ---------------------------------------------------------------------------
-
 #[tokio::test]
 async fn create_debtor_rejects_unreserved_cif() {
     let Some(state) = db_or_skip().await else {
@@ -1958,9 +1873,6 @@ async fn run_create_expired_reservation(h: &mut Harness) -> Result<(), String> {
     let (_user, ao) = h.add_user("AO").await?;
     let owner = *h.user_ids.last().ok_or("reserve owner missing")?;
     let cif = unique_nik();
-    // A large, non-sequential CIF: the allocator's next counter value always
-    // sorts first, so the row is never stolen. A concurrent allocator may still
-    // reclaim it to FREE lazily, which the endpoint also rejects with 409.
     sqlx::query(
         "INSERT INTO debitur_cif_reservation (cif, status, reserved_by, expires_at)
          VALUES ($1, 'RESERVED', $2, now() - interval '1 minute')
@@ -2363,7 +2275,6 @@ async fn run_spouse_relation_only(h: &mut Harness) -> Result<(), String> {
         linked.json()
     );
 
-    // The relation endpoint must not touch the selected debtor's profile.
     let partner = ok(
         get_json(&h.app, &format!("/api/v1/debitur/{cif_b}"), &ao).await,
         StatusCode::OK,
@@ -2555,10 +2466,6 @@ async fn run_allocator_reclaim(h: &mut Harness) -> Result<(), String> {
     tx.rollback().await.map_err(|e| format!("rollback: {e}"))?;
     Ok(())
 }
-
-// ---------------------------------------------------------------------------
-// Routing and security headers.
-// ---------------------------------------------------------------------------
 
 #[tokio::test]
 async fn routing_security_headers_and_cors() {

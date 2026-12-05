@@ -1,5 +1,3 @@
-//! Shared SLIK read queries and the audit payload.
-
 use super::*;
 
 pub(super) const ITEM_COLS: &str = "s.id, s.cif, s.id_kredit, s.status_milik, s.nama_pemilik,

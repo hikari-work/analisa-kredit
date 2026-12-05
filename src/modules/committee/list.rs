@@ -1,5 +1,3 @@
-//! LCM-1 list.
-
 use super::*;
 
 #[derive(Debug, Deserialize)]

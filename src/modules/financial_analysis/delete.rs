@@ -1,5 +1,3 @@
-//! AKU-6: soft delete an analisa header.
-
 use super::*;
 
 pub(super) async fn delete_header(

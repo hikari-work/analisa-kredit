@@ -1,4 +1,3 @@
-// Minimal history router: pattern("/debitur/:cif"), params, navigate, link click capture.
 import { reactive } from 'vue';
 
 export const route = reactive({ path: location.pathname, query: location.search });

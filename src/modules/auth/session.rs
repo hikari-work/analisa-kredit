@@ -1,5 +1,3 @@
-//! Refresh-token cookies, CSRF double-submit, token hashing, login response shape.
-
 use super::*;
 
 pub(super) const RT_COOKIE: &str = "bsy_rt";

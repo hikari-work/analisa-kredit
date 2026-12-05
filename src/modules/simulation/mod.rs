@@ -1,5 +1,3 @@
-//! Simulasi angsuran (SPEC/API.md §3.12, SIM-1..SIM-4).
-//!
 //! Pure calculator; only `POST /simulasi/simpan` writes the `simulasi` table.
 //! The PDF route writes an audit row and streams the document.
 

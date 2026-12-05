@@ -1,5 +1,3 @@
-//! Schedule calculator: anuitas, flat, and declining-balance systems.
-
 use super::*;
 
 pub fn compute_schedule(input: &Input) -> Schedule {
@@ -37,14 +35,11 @@ pub fn schedule_rows(input: &Input) -> Vec<Row> {
 
     match input.sistem.as_str() {
         "anuitas" => {
-            // The level payment must at least cover the first-period interest; rounding must never invert them.
-            let installment = money::round_rupiah_up(annuity_installment_exact(p, r, n))
-                .max(interest_up(p, input));
+            let installment = level_installment(p, r, n, input);
             for m in 1..=n {
                 let interest = interest_up(balance, input);
                 let principal = if m < n {
-                    // Clamp so independent rounding can never drive the balance negative.
-                    (installment - interest).min(balance)
+                    principal_for_period(installment, interest, balance)
                 } else {
                     balance
                 };
@@ -89,6 +84,14 @@ pub(super) fn row(
         total: principal + interest,
         saldo: balance,
     }
+}
+
+fn level_installment(p: Decimal, r: Decimal, n: i32, input: &Input) -> Decimal {
+    money::round_rupiah_up(annuity_installment_exact(p, r, n)).max(interest_up(p, input))
+}
+
+fn principal_for_period(installment: Decimal, interest: Decimal, balance: Decimal) -> Decimal {
+    (installment - interest).min(balance)
 }
 
 fn interest_up(balance: Decimal, input: &Input) -> Decimal {

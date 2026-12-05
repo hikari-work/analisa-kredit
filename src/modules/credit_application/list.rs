@@ -1,5 +1,3 @@
-//! PRM-1.
-
 use super::*;
 
 #[derive(Deserialize)]

@@ -1,5 +1,3 @@
-//! Foto CRUD per entity (SPEC 05, FOT-1..FOT-4, AGN-12/13 aliases).
-
 use axum::extract::{Multipart, Path, Query, State};
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};

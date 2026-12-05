@@ -1,5 +1,3 @@
-//! AGN-4: create an agunan.
-
 use super::*;
 
 pub fn body_str(map: &Map<String, Value>, key: &str) -> ApiResult<String> {

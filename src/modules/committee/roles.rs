@@ -1,5 +1,3 @@
-//! Role matrix, divisi/keputusan labels, and office visibility.
-
 use super::*;
 
 pub fn f64v(d: Decimal) -> f64 {

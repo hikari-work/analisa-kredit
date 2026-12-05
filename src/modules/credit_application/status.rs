@@ -1,5 +1,3 @@
-//! PRM-7.
-
 use super::*;
 
 pub(super) async fn update_status(

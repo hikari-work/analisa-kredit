@@ -1,5 +1,3 @@
-//! AKU-8: upsert neraca.
-
 use super::*;
 
 #[derive(Deserialize)]

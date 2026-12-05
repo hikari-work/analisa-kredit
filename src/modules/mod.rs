@@ -1,5 +1,3 @@
-//! Domain modules, one file or folder per SPEC module.
-
 pub mod auth;
 pub mod collateral;
 pub mod committee;

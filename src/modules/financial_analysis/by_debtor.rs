@@ -1,4 +1,3 @@
-//! AKU-2: by debitur + key.
 use super::*;
 
 #[derive(Deserialize)]

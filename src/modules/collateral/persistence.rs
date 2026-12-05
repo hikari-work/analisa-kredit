@@ -1,5 +1,3 @@
-//! Detail payload construction and agunan/relasi persistence.
-
 use super::*;
 
 pub fn or_default(m: &mut Map<String, Value>, key: &str, v: Value) {

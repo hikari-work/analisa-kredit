@@ -1,5 +1,3 @@
-//! Claim set, access-token issuing, and the extractor that verifies a bearer token.
-
 use super::*;
 
 pub const ROLES: [&str; 9] = [

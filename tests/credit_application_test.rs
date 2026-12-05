@@ -1,11 +1,3 @@
-//! Unit and route-level coverage for the credit_application (permohonan kredit)
-//! module. No Postgres, S3, or network is touched: the pure helpers are called
-//! directly and the calculation/list routes are exercised through the router,
-//! whose validation runs before any database access.
-
-// `common` is a frozen shared harness that initializes a flag it never reads;
-// scope the allow here so `-D warnings` still guards the rest of this crate.
-#[allow(unused_assignments)]
 mod common;
 
 use axum::http::{Method, StatusCode};
@@ -177,8 +169,6 @@ async fn get_with_token(app: &axum::Router, uri: &str) -> common::Reply {
     send_as(app, Method::GET, uri, None, "AO").await
 }
 
-// --- shared money calculations ------------------------------------------------
-
 #[test]
 fn provision_matches_reference_evidence() {
     assert_eq!(
@@ -230,7 +220,6 @@ fn provision_rounds_to_two_decimals() {
 
 #[test]
 fn provision_rounds_half_up_at_a_midpoint() {
-    // SPEC 03 §5.2 requires half-up rounding at two decimals.
     assert_eq!(compute_provision(dec("1000"), dec("0.1225")), dec("1.23"));
 }
 
@@ -285,8 +274,6 @@ fn parse_percent_rejects_negative_and_garbage() {
     assert!(parse_percent("abc").is_err());
 }
 
-// --- application number -------------------------------------------------------
-
 #[test]
 fn credit_id_is_18_digit_office_datetime() {
     let at = DateTime::parse_from_rfc3339("2026-07-15T16:58:02+07:00").unwrap();
@@ -301,8 +288,6 @@ fn credit_id_zero_pads_each_datetime_component() {
     let at = DateTime::parse_from_rfc3339("2026-01-05T04:03:02+07:00").unwrap();
     assert_eq!(new_id("1075", &at), "107520260105040302");
 }
-
-// --- status machine and scope -------------------------------------------------
 
 #[test]
 fn status_transitions_match_spec() {
@@ -373,8 +358,6 @@ fn office_scope_rejects_other_offices_for_branch_roles() {
     let err = ensure_scope(&user("AO", "1075"), "1076").expect_err("out of scope");
     assert_eq!(err.code, Code::Forbidden);
 }
-
-// --- request parsing primitives ----------------------------------------------
 
 #[test]
 fn optional_trims_and_drops_blank_values() {
@@ -479,8 +462,6 @@ fn bad_builds_a_validation_error_with_its_field() {
     assert_eq!(err.message, "plafon wajib diisi.");
     assert!(has_field(&err, "plafon"));
 }
-
-// --- model: blank, diff, DTO serialization -----------------------------------
 
 #[test]
 fn blank_application_starts_as_draft_with_zero_money() {
@@ -587,8 +568,6 @@ fn installment_response_serializes_decimal_fields_as_numbers() {
     assert_eq!(v["jumlah_angsuran"].as_f64(), Some(27041700.0));
     assert_eq!(v["sistem_angsuran"], json!("flat"));
 }
-
-// --- validation rules (§5.7) --------------------------------------------------
 
 #[test]
 fn valid_application_passes_validation() {
@@ -854,8 +833,6 @@ fn authority_level_must_be_one_of_the_enum_values() {
     }
 }
 
-// --- body application and recompute ------------------------------------------
-
 #[test]
 fn apply_body_parses_a_full_create_request() {
     let mut p = blank();
@@ -961,8 +938,6 @@ fn recompute_clears_due_date_without_disbursement() {
     assert_eq!(p.jatuh_tempo, None);
 }
 
-// --- deviation parsing --------------------------------------------------------
-
 #[test]
 fn parse_deviation_requires_all_three_text_fields() {
     let m = obj(json!({
@@ -1035,8 +1010,6 @@ fn parse_deviation_reads_and_rejects_order() {
     assert!(parse_deviation(&m, false, None).is_err());
 }
 
-// --- calculation query helpers ------------------------------------------------
-
 #[test]
 fn query_money_trims_and_parses() {
     assert_eq!(
@@ -1068,8 +1041,6 @@ fn query_int_parses_whole_numbers_only() {
     assert!(has_field(&decimal, "jangka_waktu"));
     assert!(query_int(None, "jangka_waktu").is_err());
 }
-
-// --- pagination ---------------------------------------------------------------
 
 #[test]
 fn page_params_resolve_defaults_and_offset() {
@@ -1120,8 +1091,6 @@ fn page_params_reject_zero_and_out_of_range() {
         .is_ok()
     );
 }
-
-// --- routes (validation runs before any database access) ---------------------
 
 #[tokio::test]
 async fn provision_endpoint_returns_reference_value() {

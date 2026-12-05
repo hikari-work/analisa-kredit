@@ -1,4 +1,3 @@
-// One toast at a time is enough for this app.
 import { reactive } from 'vue';
 
 export const toast = reactive({ message: '', kind: '', visible: false });

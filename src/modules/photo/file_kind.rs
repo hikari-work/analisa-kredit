@@ -1,5 +1,3 @@
-//! File type sniffing from magic bytes.
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FileKind {
     Jpeg,

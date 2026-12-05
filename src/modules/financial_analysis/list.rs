@@ -1,5 +1,3 @@
-//! AKU-1: list.
-
 use super::*;
 
 #[derive(Deserialize)]

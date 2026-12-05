@@ -1,5 +1,3 @@
-//! Pendamping and penjamin relations.
-//!
 //! Neither is its own entity. Pendamping is a CIF-to-CIF relation on the
 //! applicant. Penjamin is scoped to one credit application, because the same
 //! applicant can have a different penjamin set on each credit. Both point at a
@@ -32,8 +30,6 @@ use self::pendamping::*;
 mod penjamin;
 use self::penjamin::*;
 
-// Pure helpers and item types exposed so the integration tests can exercise them
-// without a database. No production behavior depends on these re-exports.
 pub use self::list::{ListQuery, SearchItem, SearchRow};
 pub use self::pendamping::{PendampingItem, PendampingRow};
 pub use self::penjamin::{PenjaminItem, PenjaminRow};

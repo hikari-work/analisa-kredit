@@ -1,5 +1,3 @@
-//! PRM-5: delete draft.
-
 use super::*;
 
 pub(super) async fn delete_application(

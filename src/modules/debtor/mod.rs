@@ -1,5 +1,3 @@
-//! Debitur profile and pasangan (SPEC 01, API §3.2 DEB-1..DEB-14).
-
 use std::str::FromStr;
 
 use axum::extract::{Path, Query, State};
@@ -38,8 +36,6 @@ pub use self::cif::{
 };
 use self::cif::{release_cif, reserve_cif};
 
-// Pure helpers and DTO types exercised by the integration tests in
-// `tests/debtor_test.rs`.
 pub use self::credit::CreditQuery;
 pub use self::list::DetailRow;
 pub use self::profile::{dec_opt, num_opt, num_str};

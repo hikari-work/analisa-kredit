@@ -1,19 +1,13 @@
-//! Unit coverage for the report (laporan) module, run through the public API.
-//!
-//! Catalog completeness is asserted against the shipped seed migration, so the
-//! suite needs neither Postgres nor S3.
-
-// The frozen harness assigns `has_body` without reading it on one branch.
-#[allow(unused_assignments)]
 mod common;
 
 use std::collections::HashMap;
 
 use analisa_kredit::error::Code;
 use analisa_kredit::modules::report::{
-    Catalog, CatalogItem, CatalogKind, CreditInfo, DebtorInfo, PageBreak, RenderBody, build_doc,
-    full_address, kind_meta, normalize_kind, opt_rp, pdf_response, required_credit, required_nik,
-    resolve_page_breaks, sanitize_filename, selected_from_query, value_code, value_kind,
+    Catalog, CatalogItem, CatalogKind, CreditInfo, DebtorInfo, PageBreak, RenderBody,
+    build_fallback_sheet, full_address, kind_meta, normalize_kind, opt_rp, pdf_response,
+    required_credit, required_nik, resolve_page_breaks, sanitize_filename, selected_from_query,
+    value_code, value_kind,
 };
 use analisa_kredit::shared::pdf::Doc;
 use axum::http::{StatusCode, header};
@@ -420,10 +414,10 @@ fn pdf_response_rejects_header_injection_in_filename() {
 }
 
 #[tokio::test]
-async fn build_doc_renders_debtor_credit_and_page_break_labels() {
+async fn build_fallback_sheet_renders_debtor_credit_and_page_break_labels() {
     let state = common::lazy_state();
     let labels = vec!["Agunan".to_string(), "Pinjaman".to_string()];
-    let pdf = build_doc(
+    let pdf = build_fallback_sheet(
         &state.pool,
         "1",
         "Permohonan Kredit",
@@ -458,9 +452,9 @@ async fn build_doc_renders_debtor_credit_and_page_break_labels() {
 }
 
 #[tokio::test]
-async fn build_doc_without_page_breaks_renders_dash() {
+async fn build_fallback_sheet_without_page_breaks_renders_dash() {
     let state = common::lazy_state();
-    let pdf = build_doc(
+    let pdf = build_fallback_sheet(
         &state.pool,
         "1",
         "Permohonan Kredit",

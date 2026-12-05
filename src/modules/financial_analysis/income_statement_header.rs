@@ -1,5 +1,3 @@
-//! AKU-9: upsert the laba rugi header (pajak).
-
 use super::*;
 
 #[derive(Deserialize)]

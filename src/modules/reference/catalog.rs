@@ -1,5 +1,3 @@
-//! Catalog lookups: opsi, laporan, kantor, ljk, sektor ekonomi, and bootstrap.
-
 use super::*;
 
 pub(super) async fn options(

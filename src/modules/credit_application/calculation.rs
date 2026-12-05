@@ -1,5 +1,3 @@
-//! PRM-12/13/14.
-
 use super::*;
 
 pub fn query_money(v: Option<String>, field: &str) -> ApiResult<Decimal> {

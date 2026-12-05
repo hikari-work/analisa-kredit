@@ -1,5 +1,3 @@
-//! Profile field parsing, validation, and the region check.
-
 use super::*;
 
 pub fn valid_cif(s: &str) -> bool {

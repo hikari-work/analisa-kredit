@@ -1,5 +1,3 @@
-//! LCM-3 disposisi.
-
 use super::*;
 
 #[derive(Deserialize)]

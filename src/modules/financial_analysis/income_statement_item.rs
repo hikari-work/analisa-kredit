@@ -1,5 +1,3 @@
-//! AKU-10..12: laba rugi item create, patch, and delete.
-
 use super::*;
 
 pub fn kind_item(input: &str) -> ApiResult<String> {

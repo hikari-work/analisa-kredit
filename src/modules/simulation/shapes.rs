@@ -1,5 +1,3 @@
-//! Response shapes.
-
 use super::*;
 
 #[derive(Serialize)]

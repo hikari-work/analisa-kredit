@@ -1,5 +1,3 @@
-//! PRM-6: submit.
-
 use super::*;
 
 pub(super) async fn submit(

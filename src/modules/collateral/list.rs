@@ -1,5 +1,3 @@
-//! AGN-3 / AGN-11: list agunan and the kredit ringkasan.
-
 use super::*;
 
 #[derive(sqlx::FromRow)]

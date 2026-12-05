@@ -1,10 +1,3 @@
-//! CIF number allocation and short-lived reservations (DEB-2).
-//!
-//! Reservation rows under the high-water mark are reused smallest-first, and a
-//! cancelled form returns its number to the pool instead of burning it. Every
-//! mutation takes the same advisory lock so allocation stays serialized across
-//! API instances.
-
 use super::*;
 
 pub const CIF_RESERVATION_TTL_MINUTES: i64 = 60;
@@ -42,8 +35,6 @@ async fn reclaim_expired(
     Ok(())
 }
 
-/// Picks the smallest usable number: a released reservation or the next value
-/// past the high-water mark, whichever sorts first.
 async fn pick_candidate(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
 ) -> Result<Option<Candidate>, sqlx::Error> {
@@ -241,7 +232,6 @@ pub async fn reserve_cif_tx(
     reserve_locked(tx, user_id).await
 }
 
-/// Claims a previously reserved number for a new debtor row.
 pub async fn consume_cif_tx(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     user_id: uuid::Uuid,
@@ -250,7 +240,6 @@ pub async fn consume_cif_tx(
     consume_locked(tx, user_id, cif).await
 }
 
-/// Allocates and immediately claims a number when the client sends no CIF.
 pub async fn allocate_cif_tx(tx: &mut sqlx::Transaction<'_, sqlx::Postgres>) -> ApiResult<String> {
     allocate_locked(tx).await
 }

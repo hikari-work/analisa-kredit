@@ -1,11 +1,3 @@
-//! Coverage for the `reference` (referensi) module: the opsi domain whitelist,
-//! the shared query parse helpers, the row/DTO shapes, and the auth/validation
-//! contracts of the ref routes.
-//!
-//! Everything is deterministic and runs without Postgres or S3. The route tests
-//! stop at the `AuthUser` extractor or at a handler validation branch, so the
-//! lazy pool never opens a connection.
-
 mod common;
 
 use std::collections::BTreeSet;
@@ -25,8 +17,6 @@ use analisa_kredit::modules::reference::{
     is_domain, optional, parse_date, required,
 };
 
-/// The 12 sandi-kredit domains live in their own tables (`14` §3.4) and must
-/// never leak into the closed `ref_opsi` whitelist.
 const SANDI_DOMAINS: [&str; 12] = [
     "kategori_debitur",
     "jenis_kredit",
@@ -73,10 +63,6 @@ async fn get_as(app: &Router, uri: &str, role: &str) -> common::Reply {
     .await
 }
 
-// ---------------------------------------------------------------------------
-// Opsi domain whitelist
-// ---------------------------------------------------------------------------
-
 #[test]
 fn domain_whitelist_is_closed() {
     assert_eq!(DOMAINS.len(), 39);
@@ -110,10 +96,6 @@ fn is_domain_is_case_sensitive_and_exact() {
     assert!(!is_domain("agama "));
     assert!(!is_domain("jenis-laporan"));
 }
-
-// ---------------------------------------------------------------------------
-// required / optional / parse_date helpers
-// ---------------------------------------------------------------------------
 
 #[test]
 fn required_accepts_bps_region_codes_verbatim() {
@@ -159,7 +141,6 @@ fn parse_date_parses_iso_dates_and_blank_as_none() {
         parse_date(Some("2026-12-04".into()), "dari").unwrap(),
         Some(NaiveDate::from_ymd_opt(2026, 12, 4).unwrap())
     );
-    // Leap day is valid only in a leap year.
     assert_eq!(
         parse_date(Some("2024-02-29".into()), "sampai").unwrap(),
         Some(NaiveDate::from_ymd_opt(2024, 2, 29).unwrap())
@@ -182,10 +163,6 @@ fn parse_date_rejects_malformed_and_calendar_invalid() {
         assert_eq!(field_error(&err, "sampai"), "format tanggal salah");
     }
 }
-
-// ---------------------------------------------------------------------------
-// Row / DTO serde shapes
-// ---------------------------------------------------------------------------
 
 #[test]
 fn ref_row_serializes_as_kode_nama() {
@@ -385,10 +362,6 @@ async fn cached_response_sets_private_no_cache_and_json_body() {
     let body: Value = serde_json::from_slice(&bytes).expect("json body");
     assert_eq!(body, json!({"items": []}));
 }
-
-// ---------------------------------------------------------------------------
-// Route contracts: auth guard and validation branches (no DB reached)
-// ---------------------------------------------------------------------------
 
 #[tokio::test]
 async fn reference_routes_are_auth_guarded() {

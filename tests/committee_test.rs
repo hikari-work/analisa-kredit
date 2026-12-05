@@ -1,12 +1,3 @@
-//! Pure unit coverage for the loan-committee (komite) module.
-//!
-//! Every test here exercises a pure helper or a serde mapping: no Postgres,
-//! S3, network, or filesystem I/O. Behavior comes from SPEC/12-loan-committee.md
-//! and the module's public seam.
-
-// The frozen harness assigns `has_body` without reading it; silence that one
-// lint here rather than editing `tests/common/mod.rs`.
-#[allow(unused_assignments)]
 mod common;
 
 use analisa_kredit::error::Code;
@@ -63,8 +54,6 @@ fn collateral(kind: &str) -> CollateralRow {
         nominal_blokir: None,
     }
 }
-
-// --- Division write matrix -------------------------------------------------
 
 #[test]
 fn division_one_accepts_business_roles_only() {
@@ -148,8 +137,6 @@ fn final_decision_division_is_never_writable_through_disposition() {
     assert!(!role_can_write_division("KOMITE", 5));
 }
 
-// --- Authority / decision matrix ------------------------------------------
-
 #[test]
 fn authority_maps_to_the_matching_deciding_role() {
     assert_eq!(role_for_authority(10), Some("KEPALA_CABANG"));
@@ -174,8 +161,6 @@ fn only_the_matching_role_or_admin_can_decide() {
     assert!(!can_decide("KOMITE", 40));
     assert!(!can_decide("KEPALA_CABANG", 30));
 }
-
-// --- Labels and position ---------------------------------------------------
 
 #[test]
 fn labels_cover_every_division_and_decision_code() {
@@ -228,8 +213,6 @@ fn collectibility_quality_codes_match_the_slik_scale() {
     assert_eq!(quality_code("UNKNOWN"), 0);
 }
 
-// --- Office scope ----------------------------------------------------------
-
 #[test]
 fn sees_all_roles_see_every_office() {
     for role in [
@@ -268,8 +251,6 @@ fn can_see_limits_office_bound_roles_to_their_own_branch() {
     assert!(can_see(&wilayah, "9999"));
 }
 
-// --- Document delete rights ------------------------------------------------
-
 #[test]
 fn uploader_and_branch_leads_may_delete_a_document() {
     let author = auth_user("AO", OFFICE);
@@ -300,8 +281,6 @@ fn other_roles_cannot_delete_someone_elses_document() {
         );
     }
 }
-
-// --- File kind sniffing and metadata --------------------------------------
 
 #[test]
 fn sniff_detects_the_three_supported_magic_signatures() {
@@ -339,8 +318,6 @@ fn upload_limits_match_the_spec_boundaries() {
     assert_eq!(MAX_FILES, 10);
 }
 
-// --- SHA-256 hashing and duplicate detection ------------------------------
-
 #[test]
 fn sha256_hex_matches_the_known_empty_vector() {
     assert_eq!(
@@ -358,8 +335,6 @@ fn identical_content_hashes_equal_and_different_content_does_not() {
     assert_eq!(a, b, "isi identik harus terdeteksi sebagai duplikat");
     assert_ne!(a, c, "isi berbeda tidak boleh dianggap duplikat");
 }
-
-// --- Safe filenames --------------------------------------------------------
 
 #[test]
 fn missing_or_blank_filename_falls_back_to_berkas_with_extension() {
@@ -419,8 +394,6 @@ fn content_disposition_replaces_non_graphic_characters() {
     );
 }
 
-// --- Uploaded-file DTO helpers --------------------------------------------
-
 #[test]
 fn f64v_converts_decimals_for_json() {
     assert_eq!(f64v(Decimal::new(4050, 2)), 40.5);
@@ -428,8 +401,6 @@ fn f64v_converts_decimals_for_json() {
     assert_eq!(f64v(Decimal::new(4_264_205_850, 0)), 4_264_205_850.0);
     assert_eq!(f64v(Decimal::new(-15, 1)), -1.5);
 }
-
-// --- Request body mappings -------------------------------------------------
 
 #[test]
 fn disposition_body_parses_required_and_optional_fields() {
@@ -518,8 +489,6 @@ fn patch_document_body_requires_only_keterangan() {
         .expect("field tak dikenal harus ditolak");
     assert_eq!(unknown.code, Code::Validation);
 }
-
-// --- List query and pagination --------------------------------------------
 
 #[test]
 fn list_query_binds_every_filter_and_paging_field() {
@@ -627,8 +596,6 @@ fn pagination_rejects_per_page_outside_one_to_200() {
         assert_eq!(page.per_page, per_page);
     }
 }
-
-// --- Collateral description (detail mapping) ------------------------------
 
 #[test]
 fn collateral_description_renders_a_certificate_with_location() {

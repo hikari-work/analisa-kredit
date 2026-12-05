@@ -1,5 +1,3 @@
-//! PRM-4: patch.
-
 use super::*;
 
 pub(super) async fn patch(

@@ -1,5 +1,3 @@
-//! LCM-8 download berkas.
-
 use super::*;
 
 pub(super) async fn get_document(

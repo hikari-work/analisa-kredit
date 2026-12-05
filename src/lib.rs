@@ -1,6 +1,3 @@
-//! Analisa Kredit backend. `modules` holds one folder per domain; `shared`
-//! holds cross-domain helpers; the root modules are wiring and infrastructure.
-
 pub mod app;
 pub mod config;
 pub mod error;

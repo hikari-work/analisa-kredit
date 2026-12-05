@@ -1,5 +1,3 @@
-//! LCM-4 putusan.
-
 use super::*;
 
 #[derive(Deserialize)]

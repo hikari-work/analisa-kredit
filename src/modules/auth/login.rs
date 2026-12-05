@@ -1,5 +1,3 @@
-//! Login, refresh rotation with reuse detection, and logout.
-
 use super::*;
 
 #[derive(Deserialize)]

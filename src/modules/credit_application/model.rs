@@ -1,5 +1,3 @@
-//! Permohonan model: row shape, column lists, load/write, and audit diff.
-
 use super::*;
 
 pub(super) const COLS: &str = "id_kredit, cif, kode_kantor, status_pinjaman, kredit_ke, fasilitas_ke, \

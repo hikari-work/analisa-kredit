@@ -1,5 +1,3 @@
-//! AGN-12 / AGN-13 aliases: same logic with an injected group.
-
 use super::*;
 
 pub fn collateral_group(collateral_id: String) -> Group {

@@ -1,5 +1,3 @@
-//! Debitur profile row, its column list, and its read/write queries.
-
 use super::*;
 
 pub(super) const PROFILE_COLS: &str = "cif, nik, legacy_cif, nama_sesuai_id, nama_lengkap, nama_panggilan, \

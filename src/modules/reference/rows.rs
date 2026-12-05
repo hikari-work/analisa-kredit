@@ -1,5 +1,3 @@
-//! Row types, the opsi domain whitelist, the hourly cache wrapper, and the bootstrap payload.
-
 use super::*;
 
 pub const DOMAINS: [&str; 39] = [

@@ -1,5 +1,3 @@
-//! Input parsing.
-
 use super::*;
 
 pub const SYSTEM: [&str; 5] = ["anuitas", "bt", "efektif", "flat", "rc"];

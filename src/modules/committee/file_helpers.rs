@@ -1,5 +1,3 @@
-//! Uploaded-file kind sniffing, hashing, and safe naming.
-
 use super::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

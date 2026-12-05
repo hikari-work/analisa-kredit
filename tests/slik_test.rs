@@ -1,12 +1,3 @@
-//! Unit coverage for the `slik` module, SPEC 08 / API §3.10 SLK-1..SLK-6.
-//!
-//! Everything here is pure: CSV parsing, legacy enum normalization, validation at
-//! the JSON/CSV trust boundary, and the wire DTO shape. No Postgres, S3, clock, or
-//! network. The SQL handlers (list, ringkasan, create, update, delete, import) are
-//! not exercised because they need a live database.
-
-// The frozen harness has a dead `has_body` assignment; this file cannot edit it.
-#[allow(unused_assignments)]
 mod common;
 
 use analisa_kredit::error::Code;
@@ -108,10 +99,6 @@ fn field_of<'a>(err: &'a analisa_kredit::error::ApiError, name: &str) -> Option<
 type AmountMutator = fn(&mut SlikInput);
 type AmountSetter = fn(&mut SlikInput, Decimal);
 
-// ---------------------------------------------------------------------------
-// CSV splitting
-// ---------------------------------------------------------------------------
-
 #[test]
 fn csv_split_keeps_commas_inside_quotes() {
     let f = csv_split(r#"a,"b,c","d""e",f"#);
@@ -155,10 +142,6 @@ fn csv_header_matches_the_import_wire_contract() {
         ]
     );
 }
-
-// ---------------------------------------------------------------------------
-// CSV row mapping
-// ---------------------------------------------------------------------------
 
 #[test]
 fn row_input_maps_legacy_codes_and_formatted_money() {
@@ -284,10 +267,6 @@ fn row_input_rejects_bad_term_and_merged_flag() {
     assert!(!row_input(&f).expect("row").digabung);
 }
 
-// ---------------------------------------------------------------------------
-// Money and enum primitives
-// ---------------------------------------------------------------------------
-
 #[test]
 fn dec_field_accepts_plain_and_rupiah_formats() {
     assert_eq!(dec_field(""), Some(Decimal::ZERO));
@@ -394,10 +373,6 @@ fn is_npl_classifies_only_the_bad_quality_values() {
     assert!(!is_npl("lancar"));
     assert!(!is_npl(""));
 }
-
-// ---------------------------------------------------------------------------
-// Validation
-// ---------------------------------------------------------------------------
 
 #[test]
 fn validate_accepts_a_clean_row() {
@@ -519,10 +494,6 @@ fn validate_rejects_a_negative_term() {
     i.jangka_waktu = None;
     assert!(validate(&i, true).is_ok());
 }
-
-// ---------------------------------------------------------------------------
-// JSON trust boundary
-// ---------------------------------------------------------------------------
 
 #[test]
 fn create_body_parses_the_full_payload() {
@@ -780,10 +751,6 @@ fn reject_unknown_flags_an_extra_key() {
     assert_eq!(field_of(&err, "foo"), Some("field tidak dikenal"));
 }
 
-// ---------------------------------------------------------------------------
-// Error envelopes
-// ---------------------------------------------------------------------------
-
 #[test]
 fn bad_builds_a_field_scoped_validation_error() {
     let err = bad("plafon", "tidak boleh negatif");
@@ -800,10 +767,6 @@ fn row_err_builds_a_line_scoped_validation_error() {
     assert_eq!(field_of(&err, "baris"), Some("7"));
     assert_eq!(field_of(&err, "pesan"), Some("kualitas tidak dikenal"));
 }
-
-// ---------------------------------------------------------------------------
-// DTO serialization
-// ---------------------------------------------------------------------------
 
 #[test]
 fn slik_item_serializes_the_spec_wire_shape() {
@@ -939,10 +902,6 @@ fn audit_payload_carries_every_input_field() {
     assert_eq!(empty["keterangan"], Value::Null);
     assert_eq!(empty["plafon"], json!(0.0));
 }
-
-// ---------------------------------------------------------------------------
-// List query params and pagination
-// ---------------------------------------------------------------------------
 
 #[test]
 fn non_empty_trims_and_discards_blank_filters() {

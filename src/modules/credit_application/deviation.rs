@@ -1,5 +1,3 @@
-//! PRM-8/9/10/11.
-
 use super::*;
 
 pub(super) async fn deviation_rows(st: &AppState, credit_id: &str) -> ApiResult<Vec<Deviation>> {

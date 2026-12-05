@@ -1,5 +1,3 @@
-//! AKU-5: patch an analisa header.
-
 use super::*;
 
 #[derive(Deserialize)]

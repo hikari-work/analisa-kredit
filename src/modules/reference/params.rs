@@ -1,5 +1,3 @@
-//! Query param structs and the shared parse helpers.
-
 use super::*;
 
 #[derive(Deserialize)]

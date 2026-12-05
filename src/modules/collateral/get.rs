@@ -1,5 +1,3 @@
-//! AGN-5: get one agunan.
-
 use super::*;
 
 #[derive(sqlx::FromRow)]

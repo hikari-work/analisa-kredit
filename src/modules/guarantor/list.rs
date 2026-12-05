@@ -1,5 +1,3 @@
-//! PENJAMIN directory: debitur CIFs that carry the PENJAMIN role.
-
 use super::*;
 
 #[derive(Deserialize)]

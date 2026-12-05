@@ -1,5 +1,3 @@
-//! Forced-password-change middleware and the bootstrap admin.
-
 use super::*;
 
 pub async fn password_guard(State(st): State<AppState>, req: Request, next: Next) -> Response {

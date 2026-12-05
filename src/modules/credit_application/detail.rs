@@ -1,5 +1,3 @@
-//! PRM-3: detail.
-
 use super::*;
 
 pub(super) async fn detail(

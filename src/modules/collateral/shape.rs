@@ -1,5 +1,3 @@
-//! Agunan form maps: jenis kelompok -> bentuk and child table.
-
 use super::*;
 
 pub const LTV_MAX: Decimal = Decimal::from_parts(75, 0, 0, false, 0);

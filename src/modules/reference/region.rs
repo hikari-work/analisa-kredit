@@ -1,5 +1,3 @@
-//! Region lookups: provinsi, kabupaten, kecamatan, desa, and the cross-level search.
-
 use super::*;
 
 pub(super) async fn province(

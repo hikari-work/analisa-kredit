@@ -1,5 +1,3 @@
-//! Me, change password, forgot password, reset password.
-
 use super::*;
 
 #[derive(Serialize)]

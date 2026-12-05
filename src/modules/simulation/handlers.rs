@@ -1,5 +1,3 @@
-//! SIM-1..SIM-4 handlers.
-
 use super::*;
 
 pub(super) async fn compute_only(

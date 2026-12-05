@@ -1,5 +1,3 @@
-//! Pure computation: laba bersih, neraca, capacity.
-
 use super::*;
 
 pub fn net_profit(a: &AggRow) -> Decimal {

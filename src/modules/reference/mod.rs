@@ -1,5 +1,3 @@
-//! Reference lookups, audit log, and AO/unit directories (REF-1..REF-13, PRM-15/16).
-
 use std::collections::BTreeMap;
 
 use axum::extract::{Path, Query, State};

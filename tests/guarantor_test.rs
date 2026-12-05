@@ -1,13 +1,3 @@
-//! Unit and route-contract coverage for the guarantor (penjamin/pendamping)
-//! module.
-//!
-//! Pure parsing, role gates, and DTO mappings are exercised directly. Route
-//! tests only touch paths that fail before database access: authentication,
-//! role denial, malformed input, and the empty-search shortcut.
-
-// The frozen harness carries a pre-existing `unused_assignments` warning; scope
-// it here so this test target can build under `-D warnings` without editing it.
-#[allow(unused_assignments)]
 mod common;
 
 use axum::http::{Method, StatusCode};
@@ -143,8 +133,6 @@ async fn send_request(
     send(&app, json_request(method, uri, body, token, None)).await
 }
 
-// --- CIF and text helpers -------------------------------------------------
-
 #[test]
 fn valid_cif_accepts_exactly_sixteen_ascii_digits() {
     assert!(valid_cif(CIF_A));
@@ -205,8 +193,6 @@ fn bad_builds_validation_error_with_field_and_message() {
     assert_eq!(error.message, "cif harus 16 digit.");
     assert_eq!(field_value(&error, "cif"), Some("harus 16 digit"));
 }
-
-// --- Pendamping parsing ---------------------------------------------------
 
 #[test]
 fn pendamping_parses_trimmed_cifs() {
@@ -276,8 +262,6 @@ fn pendamping_requires_pendamping_cif() {
     );
     assert_validation(&error, "pendamping_cif", "wajib diisi");
 }
-
-// --- Penjamin parsing -----------------------------------------------------
 
 #[test]
 fn penjamin_parses_and_keeps_credit_scope() {
@@ -378,8 +362,6 @@ fn penjamin_rejects_negative_and_non_numeric_values() {
     }
 }
 
-// --- Query params and pagination -----------------------------------------
-
 #[test]
 fn list_query_deserializes_q_and_limit() {
     let query: ListQuery =
@@ -416,8 +398,6 @@ fn limit_params_defaults_to_fifty_and_rejects_out_of_range() {
         assert_eq!(field_value(&error, "limit"), Some("harus 1..50"));
     }
 }
-
-// --- DTO mapping ----------------------------------------------------------
 
 #[test]
 fn search_item_serializes_id_text_detail() {
@@ -531,8 +511,6 @@ fn pendamping_row_into_item_and_serialization() {
     assert_eq!(value["detail"], FULL_DETAIL);
 }
 
-// --- Role and office scope ------------------------------------------------
-
 #[test]
 fn read_roles_admit_every_read_role_but_not_admin() {
     for role in READ_ROLES {
@@ -587,8 +565,6 @@ fn office_scope_allows_own_office_and_global_roles() {
         assert!(auth_user(role, "1075").can_see_office("9999"), "{role}");
     }
 }
-
-// --- Route contract: paths that fail before database access --------------
 
 #[tokio::test]
 async fn guarantor_search_requires_auth_and_read_role() {

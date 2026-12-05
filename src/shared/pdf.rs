@@ -1,8 +1,3 @@
-//! Minimal built-in PDF writer (A4, Helvetica, text only).
-//! Shortcut: SPEC asks for Typst layouts; this guarantees a valid PDF for every
-//! report code until per-report Typst templates land. Replace `Doc::into_pdf`
-//! callers with typst when templates exist.
-
 const PAGE_W: f64 = 595.0;
 const PAGE_H: f64 = 842.0;
 const MARGIN: f64 = 50.0;
