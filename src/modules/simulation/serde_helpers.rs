@@ -7,6 +7,10 @@ pub fn f64v(d: Decimal) -> f64 {
 }
 
 pub fn format_money(d: Decimal) -> String {
+    format!("{:.0}", d)
+}
+
+pub fn format_rate(d: Decimal) -> String {
     format!("{:.2}", d)
 }
 

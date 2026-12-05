@@ -31,7 +31,7 @@ pub(super) async fn save(
          VALUES ($1,$2,$3,$4,$5,$6,$7)
          RETURNING id, created_at",
     )
-    .bind(input.jumlah)
+    .bind(schedule.jumlah_kredit)
     .bind(input.jangka as i16)
     .bind(input.suku)
     .bind(&input.sistem)
@@ -50,7 +50,7 @@ pub(super) async fn save(
         "simulasi",
         Some(&id.to_string()),
         Some(json!({
-            "jumlah_kredit": f64v(input.jumlah),
+            "jumlah_kredit": f64v(schedule.jumlah_kredit),
             "jangka_waktu": input.jangka,
             "suku_bunga": f64v(input.suku),
             "sistem_angsuran": input.sistem,
@@ -152,7 +152,7 @@ pub(super) async fn pdf(
         "simulasi",
         None,
         Some(json!({
-            "jumlah_kredit": f64v(input.jumlah),
+            "jumlah_kredit": f64v(schedule.jumlah_kredit),
             "jangka_waktu": input.jangka,
             "suku_bunga": f64v(input.suku),
             "sistem_angsuran": input.sistem,
@@ -164,9 +164,9 @@ pub(super) async fn pdf(
     tx.commit().await?;
 
     let mut doc = Doc::new("SIMULASI ANGSURAN");
-    doc.kv("Jumlah Kredit", format_money(input.jumlah));
+    doc.kv("Jumlah Kredit", format_money(schedule.jumlah_kredit));
     doc.kv("Jangka Waktu", input.jangka);
-    doc.kv("Suku Bunga", format_money(input.suku));
+    doc.kv("Suku Bunga", format_rate(input.suku));
     doc.kv("Sistem Angsuran", &input.sistem);
     doc.kv("Tanggal Realisasi", input.tanggal);
     doc.blank();

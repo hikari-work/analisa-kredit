@@ -18,9 +18,11 @@ use analisa_kredit::modules::simulation::calculator::{
 use analisa_kredit::modules::simulation::parse::{
     Input, RawQuery, SYSTEM, dec_req, int_req, parse_input, raw_from_body, text_req,
 };
-use analisa_kredit::modules::simulation::serde_helpers::{dec_ser, f64v, format_money};
+use analisa_kredit::modules::simulation::serde_helpers::{
+    dec_ser, f64v, format_money, format_rate,
+};
 use analisa_kredit::modules::simulation::shapes::SaveResponse;
-use analisa_kredit::shared::money::{parse_percent, parse_rupiah, round_rp};
+use analisa_kredit::shared::money::{parse_percent, parse_rupiah, round_rp, round_rupiah_up};
 
 fn dec(s: &str) -> Decimal {
     s.parse().expect("decimal literal")
@@ -115,22 +117,22 @@ fn flat_adjusts_last_principal_to_close_balance() {
 // ---------------------------------------------------------------------------
 
 #[test]
-fn annuity_matches_spec_example() {
+fn annuity_rounds_each_row_up_to_rupiah() {
     let schedule = compute_schedule(&sample_input(
         Decimal::from(10_000_000),
         10,
         Decimal::from(10),
         "anuitas",
     ));
-    assert_eq!(schedule.angsuran_per_bulan, Some(dec("1046403.81")));
-    assert_eq!(schedule.hasil[0].pokok, dec("963070.48"));
-    assert_eq!(schedule.hasil[0].bunga, dec("83333.33"));
+    assert_eq!(schedule.angsuran_per_bulan, Some(Decimal::from(1_046_404)));
+    assert_eq!(schedule.hasil[0].pokok, Decimal::from(963_070));
+    assert_eq!(schedule.hasil[0].bunga, Decimal::from(83_334));
     assert_eq!(schedule.hasil.last().expect("rows").saldo, Decimal::ZERO);
-    assert_eq!(schedule.total_bunga, dec("464038.09"));
-    assert_eq!(schedule.total_pembayaran, dec("10464038.09"));
+    assert_eq!(schedule.total_bunga, Decimal::from(464_044));
+    assert_eq!(schedule.total_pembayaran, Decimal::from(10_464_044));
     assert_eq!(
         schedule.hasil.last().expect("rows").total,
-        dec("1046403.80")
+        Decimal::from(1_046_408)
     );
 }
 
@@ -172,7 +174,7 @@ fn zero_rate_annuity_splits_principal_equally() {
 // ---------------------------------------------------------------------------
 
 #[test]
-fn effective_schedule_matches_spec_table() {
+fn effective_schedule_rounds_interest_up() {
     let schedule = compute_schedule(&sample_input(
         Decimal::from(10_000_000),
         10,
@@ -180,13 +182,36 @@ fn effective_schedule_matches_spec_table() {
         "efektif",
     ));
     assert_eq!(schedule.hasil[0].pokok, Decimal::from(1_000_000));
-    assert_eq!(schedule.hasil[0].bunga, dec("83333.33"));
-    assert_eq!(schedule.hasil[0].total, dec("1083333.33"));
+    assert_eq!(schedule.hasil[0].bunga, Decimal::from(83_334));
+    assert_eq!(schedule.hasil[0].total, Decimal::from(1_083_334));
     assert_eq!(schedule.hasil[0].saldo, Decimal::from(9_000_000));
-    assert_eq!(schedule.hasil[9].bunga, dec("8333.33"));
+    assert_eq!(schedule.hasil[9].bunga, Decimal::from(8_334));
     assert_eq!(schedule.hasil[9].saldo, Decimal::ZERO);
-    assert_eq!(schedule.total_bunga, dec("458333.33"));
-    assert_eq!(schedule.total_pembayaran, dec("10458333.33"));
+    assert_eq!(schedule.total_bunga, Decimal::from(458_337));
+    assert_eq!(schedule.total_pembayaran, Decimal::from(10_458_337));
+}
+
+#[test]
+fn effective_matches_requested_whole_rupiah_table() {
+    let schedule = compute_schedule(&sample_input(
+        Decimal::from(10_000_000),
+        12,
+        Decimal::from(20),
+        "efektif",
+    ));
+    let first = &schedule.hasil[0];
+    assert_eq!(first.no, 1);
+    assert_eq!(first.pokok, Decimal::from(833_300));
+    assert_eq!(first.bunga, Decimal::from(166_667));
+    assert_eq!(first.total, Decimal::from(999_967));
+    assert_eq!(first.saldo, Decimal::from(9_166_700));
+
+    let last = &schedule.hasil[11];
+    assert_eq!(last.no, 12);
+    assert_eq!(last.pokok, Decimal::from(833_700));
+    assert_eq!(last.bunga, Decimal::from(13_895));
+    assert_eq!(last.total, Decimal::from(847_595));
+    assert_eq!(last.saldo, Decimal::ZERO);
 }
 
 #[test]
@@ -279,6 +304,206 @@ fn all_systems_keep_schedule_invariants() {
             Decimal::ZERO,
             "{system}: closing saldo"
         );
+    }
+}
+
+#[test]
+fn every_monetary_cell_is_whole_rupiah_for_all_systems() {
+    for (amount, term, rate) in [
+        (Decimal::from(10_000_000), 10, Decimal::from(10)),
+        (Decimal::from(550_000_000), 24, Decimal::from(9)),
+    ] {
+        for system in SYSTEM {
+            let schedule = compute_schedule(&sample_input(amount, term, rate, system));
+            for row in &schedule.hasil {
+                let ctx = format!("{system} {amount}/{term}/{rate} row {}", row.no);
+                assert!(row.pokok.fract().is_zero(), "{ctx}: pokok {}", row.pokok);
+                assert!(row.bunga.fract().is_zero(), "{ctx}: bunga {}", row.bunga);
+                assert!(row.total.fract().is_zero(), "{ctx}: total {}", row.total);
+                assert!(row.saldo.fract().is_zero(), "{ctx}: saldo {}", row.saldo);
+                assert_eq!(row.total, row.pokok + row.bunga, "{ctx}: total");
+            }
+            assert_eq!(
+                schedule.hasil.last().expect("rows").saldo,
+                Decimal::ZERO,
+                "{system}: closing saldo"
+            );
+        }
+    }
+}
+
+#[test]
+fn fractional_input_is_ceiled_to_whole_rupiah() {
+    let schedule = compute_schedule(&sample_input(dec("10000000.50"), 12, dec("20"), "efektif"));
+    assert_eq!(schedule.jumlah_kredit, Decimal::from(10_000_001));
+    for row in &schedule.hasil {
+        let ctx = format!("row {}", row.no);
+        assert!(row.pokok.fract().is_zero(), "{ctx}: pokok {}", row.pokok);
+        assert!(row.bunga.fract().is_zero(), "{ctx}: bunga {}", row.bunga);
+        assert!(row.total.fract().is_zero(), "{ctx}: total {}", row.total);
+        assert!(row.saldo.fract().is_zero(), "{ctx}: saldo {}", row.saldo);
+    }
+    let total_principal: Decimal = schedule.hasil.iter().map(|r| r.pokok).sum();
+    assert_eq!(total_principal, Decimal::from(10_000_001));
+    assert_eq!(schedule.hasil.last().expect("rows").saldo, Decimal::ZERO);
+}
+
+#[test]
+fn annuity_never_has_negative_principal_on_extreme_inputs() {
+    let cases: [(i64, i32, &str); 6] = [
+        (9_409, 600, "99.99"),
+        (1, 600, "99.99"),
+        (150, 600, "0"),
+        (10_000_000, 600, "99.99"),
+        (10_000_000, 360, "95"),
+        (999_999_999_999, 600, "99.99"),
+    ];
+    for (amount, term, rate) in cases {
+        let input = sample_input(Decimal::from(amount), term, dec(rate), "anuitas");
+        let schedule = compute_schedule(&input);
+        let ctx = format!("anuitas {amount}/{term}/{rate}");
+        assert_eq!(schedule.hasil.len(), term as usize, "{ctx}: row count");
+        for row in &schedule.hasil {
+            assert!(
+                row.pokok >= Decimal::ZERO,
+                "{ctx}: row {} pokok {}",
+                row.no,
+                row.pokok
+            );
+            assert!(
+                row.bunga >= Decimal::ZERO,
+                "{ctx}: row {} bunga {}",
+                row.no,
+                row.bunga
+            );
+            assert!(
+                row.saldo >= Decimal::ZERO,
+                "{ctx}: row {} saldo {}",
+                row.no,
+                row.saldo
+            );
+            assert_eq!(
+                row.total,
+                row.pokok + row.bunga,
+                "{ctx}: row {} total",
+                row.no
+            );
+            assert!(
+                row.pokok.fract().is_zero(),
+                "{ctx}: row {} pokok {}",
+                row.no,
+                row.pokok
+            );
+            assert!(
+                row.bunga.fract().is_zero(),
+                "{ctx}: row {} bunga {}",
+                row.no,
+                row.bunga
+            );
+            assert!(
+                row.total.fract().is_zero(),
+                "{ctx}: row {} total {}",
+                row.no,
+                row.total
+            );
+            assert!(
+                row.saldo.fract().is_zero(),
+                "{ctx}: row {} saldo {}",
+                row.no,
+                row.saldo
+            );
+        }
+        assert_eq!(
+            schedule.hasil.last().expect("rows").saldo,
+            Decimal::ZERO,
+            "{ctx}: closing saldo"
+        );
+        let row0 = &schedule.hasil[0];
+        let installment = schedule
+            .angsuran_per_bulan
+            .expect("anuitas has installment");
+        assert!(
+            installment >= row0.bunga,
+            "{ctx}: installment {installment} must cover row0 interest {}",
+            row0.bunga
+        );
+    }
+}
+
+#[test]
+fn extreme_inputs_stay_whole_and_close_for_all_systems() {
+    let cases: [(i64, i32, &str); 5] = [
+        (1, 1, "0"),
+        (1, 600, "99.99"),
+        (150, 600, "0"),
+        (10_000_000, 600, "99.99"),
+        (999_999_999_999, 1, "99.99"),
+    ];
+    for (amount, term, rate) in cases {
+        let input_amount = Decimal::from(amount);
+        for system in SYSTEM {
+            let schedule = compute_schedule(&sample_input(input_amount, term, dec(rate), system));
+            let ctx = format!("{system} {amount}/{term}/{rate}");
+            assert_eq!(schedule.hasil.len(), term as usize, "{ctx}: row count");
+            for row in &schedule.hasil {
+                assert!(
+                    row.pokok.fract().is_zero(),
+                    "{ctx}: row {} pokok {}",
+                    row.no,
+                    row.pokok
+                );
+                assert!(
+                    row.bunga.fract().is_zero(),
+                    "{ctx}: row {} bunga {}",
+                    row.no,
+                    row.bunga
+                );
+                assert!(
+                    row.total.fract().is_zero(),
+                    "{ctx}: row {} total {}",
+                    row.no,
+                    row.total
+                );
+                assert!(
+                    row.saldo.fract().is_zero(),
+                    "{ctx}: row {} saldo {}",
+                    row.no,
+                    row.saldo
+                );
+                assert!(
+                    row.pokok >= Decimal::ZERO,
+                    "{ctx}: row {} negative pokok",
+                    row.no
+                );
+                assert!(
+                    row.bunga >= Decimal::ZERO,
+                    "{ctx}: row {} negative bunga",
+                    row.no
+                );
+                assert!(
+                    row.saldo >= Decimal::ZERO,
+                    "{ctx}: row {} negative saldo",
+                    row.no
+                );
+                assert_eq!(
+                    row.total,
+                    row.pokok + row.bunga,
+                    "{ctx}: row {} total",
+                    row.no
+                );
+            }
+            assert_eq!(
+                schedule.hasil.last().expect("rows").saldo,
+                Decimal::ZERO,
+                "{ctx}: closing saldo"
+            );
+            let total_principal: Decimal = schedule.hasil.iter().map(|r| r.pokok).sum();
+            assert_eq!(
+                total_principal,
+                round_rupiah_up(input_amount),
+                "{ctx}: sum pokok"
+            );
+        }
     }
 }
 
@@ -696,8 +921,8 @@ fn schedule_serializes_money_as_json_numbers_and_null_installment() {
     assert_eq!(rows[0]["no"], json!(1));
     assert_eq!(rows[0]["tanggal"], json!("2026-08-11"));
     assert_eq!(rows[0]["pokok"].as_f64(), Some(1_000_000.0));
-    assert_eq!(rows[0]["bunga"].as_f64(), Some(83_333.33));
-    assert_eq!(rows[0]["total"].as_f64(), Some(1_083_333.33));
+    assert_eq!(rows[0]["bunga"].as_f64(), Some(83_334.0));
+    assert_eq!(rows[0]["total"].as_f64(), Some(1_083_334.0));
 }
 
 #[test]
@@ -709,7 +934,7 @@ fn fixed_installment_serializes_as_number() {
         "anuitas",
     ));
     let value = serde_json::to_value(&schedule).expect("serialize schedule");
-    assert_eq!(value["angsuran_per_bulan"].as_f64(), Some(1_046_403.81));
+    assert_eq!(value["angsuran_per_bulan"].as_f64(), Some(1_046_404.0));
 }
 
 #[derive(Serialize)]
@@ -759,9 +984,11 @@ fn save_response_flattens_schedule_fields() {
 #[test]
 fn f64v_and_format_money_render_money() {
     assert_eq!(f64v(dec("1046403.81")), 1_046_403.81);
-    assert_eq!(format_money(Decimal::ZERO), "0.00");
-    assert_eq!(format_money(Decimal::from(5)), "5.00");
-    assert_eq!(format_money(dec("1234.5")), "1234.50");
+    assert_eq!(format_money(Decimal::ZERO), "0");
+    assert_eq!(format_money(Decimal::from(5)), "5");
+    assert_eq!(format_money(Decimal::from(1_234_568)), "1234568");
+    assert_eq!(format_rate(dec("10")), "10.00");
+    assert_eq!(format_rate(dec("9.5")), "9.50");
 }
 
 // ---------------------------------------------------------------------------
