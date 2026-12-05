@@ -26,6 +26,10 @@ defineProps({
           <input id="d-cif" :value="profile.cif" disabled />
         </div>
         <div class="field">
+          <label for="d-nik">NIK</label>
+          <input id="d-nik" v-model="form.nik" maxlength="16" pattern="\d{16}" :disabled="!edit || busy" />
+        </div>
+        <div class="field">
           <label for="d-jenis-id">Jenis Identitas</label>
           <select id="d-jenis-id" v-model="form.jenis_id" :disabled="!edit || busy">
             <option value="">-- Pilih --</option>

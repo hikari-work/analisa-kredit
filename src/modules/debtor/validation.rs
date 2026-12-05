@@ -6,6 +6,10 @@ pub fn valid_cif(s: &str) -> bool {
     s.len() == 16 && s.bytes().all(|b| b.is_ascii_digit())
 }
 
+pub fn valid_nik(s: &str) -> bool {
+    valid_cif(s)
+}
+
 pub fn valid_3digit(s: &str) -> bool {
     s.len() == 3 && s.bytes().all(|b| b.is_ascii_digit())
 }
@@ -147,7 +151,8 @@ pub fn require_keys(m: &Map<String, Value>, keys: &[&str]) -> ApiResult<()> {
     Ok(())
 }
 
-pub(super) const REQUIRED_CREATE: [&str; 30] = [
+pub(super) const REQUIRED_CREATE: [&str; 31] = [
+    "nik",
     "nama_sesuai_id",
     "nama_lengkap",
     "nama_panggilan",
@@ -187,6 +192,13 @@ pub(super) async fn apply_patch(
 ) -> ApiResult<()> {
     if let Some(v) = m.remove("legacy_cif") {
         p.legacy_cif = nullable_text(v, "legacy_cif", true)?;
+    }
+    if let Some(v) = m.remove("nik") {
+        let s = req_text(v, "nik")?;
+        if !valid_nik(&s) {
+            return Err(bad("nik", "harus 16 digit"));
+        }
+        p.nik = s;
     }
     if let Some(v) = m.remove("nama_sesuai_id") {
         p.nama_sesuai_id = req_text_max(v, "nama_sesuai_id", 200)?;

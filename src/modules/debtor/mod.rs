@@ -31,6 +31,12 @@ mod spouse;
 use self::spouse::*;
 mod credit;
 use self::credit::*;
+mod cif;
+pub use self::cif::{
+    CIF_RESERVATION_TTL_MINUTES, CifReservation, allocate_cif_tx, consume_cif_tx, release_cif_tx,
+    reserve_cif_tx,
+};
+use self::cif::{release_cif, reserve_cif};
 
 // Pure helpers and DTO types exercised by the integration tests in
 // `tests/debtor_test.rs`.
@@ -41,7 +47,7 @@ pub use self::spouse::{SpouseData, parse_spouse, spouse_response};
 pub use self::validation::{
     bad, compute_age, date, nonneg_small, nullable_dec, nullable_nonneg_small, nullable_text,
     req_text, req_text_max, require_keys, small, text, valid_3digit, valid_5digit, valid_cif,
-    valid_email,
+    valid_email, valid_nik,
 };
 
 pub fn router() -> Router<AppState> {
@@ -57,4 +63,9 @@ pub fn router() -> Router<AppState> {
             axum::routing::put(update_spouse).delete(delete_spouse),
         )
         .route("/api/v1/debitur/{id_debitur}/kredit", get(debtor_credits))
+        .route("/api/v1/cif-reservations", axum::routing::post(reserve_cif))
+        .route(
+            "/api/v1/cif-reservations/{cif}",
+            axum::routing::delete(release_cif),
+        )
 }

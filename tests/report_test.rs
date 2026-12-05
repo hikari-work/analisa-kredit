@@ -30,6 +30,8 @@ fn pb(field: &str) -> PageBreak {
 
 fn debtor_full() -> DebtorInfo {
     DebtorInfo {
+        cif: "0000000000000001".into(),
+        nik: "3303160707740000".into(),
         nama: "Budi Santoso".into(),
         alamat: Some("Jl. Merdeka 1".into()),
         rt: "005".into(),
@@ -43,6 +45,8 @@ fn debtor_full() -> DebtorInfo {
 
 fn debtor_short() -> DebtorInfo {
     DebtorInfo {
+        cif: "0000000000000001".into(),
+        nik: "3303160707740000".into(),
         nama: "Budi Santoso".into(),
         alamat: Some("Jl. A".into()),
         rt: "1".into(),
@@ -423,7 +427,6 @@ async fn build_doc_renders_debtor_credit_and_page_break_labels() {
         &state.pool,
         "1",
         "Permohonan Kredit",
-        "3303160707740000",
         "10752024100275724",
         &debtor_short(),
         &credit(),
@@ -438,6 +441,10 @@ async fn build_doc_renders_debtor_credit_and_page_break_labels() {
     assert!(text.contains("1 - Permohonan Kredit"));
     assert!(text.contains("Debitur: Budi Santoso"));
     assert!(text.contains("NIK: 3303160707740000"));
+    assert!(
+        !text.contains("NIK: 0000000000000001"),
+        "NIK label must print the NIK, not the CIF"
+    );
     assert!(text.contains("Alamat: Jl. A, RT 1 RW 2, Desa D, Kec. K, Kab. B"));
     assert!(text.contains("Kredit: 10752024100275724"));
     assert!(text.contains("Plafon: Rp 975000000"));
@@ -457,7 +464,6 @@ async fn build_doc_without_page_breaks_renders_dash() {
         &state.pool,
         "1",
         "Permohonan Kredit",
-        "3303160707740000",
         "10752024100275724",
         &debtor_short(),
         &credit(),

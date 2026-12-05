@@ -85,6 +85,7 @@ pub(super) async fn list_debtors(
           WHERE lower(f_unaccent(d.nama_sesuai_id)) LIKE '%' || lower(f_unaccent($1)) || '%'
              OR lower(f_unaccent(coalesce(d.nama_lengkap,''))) LIKE '%' || lower(f_unaccent($1)) || '%'
              OR d.cif LIKE $1 || '%'
+             OR d.nik LIKE $1 || '%'
           ORDER BY d.nama_sesuai_id, d.cif
           LIMIT $2 OFFSET $3",
     )
@@ -110,7 +111,8 @@ pub(super) async fn list_debtors(
         "SELECT count(*) FROM debitur d
           WHERE lower(f_unaccent(d.nama_sesuai_id)) LIKE '%' || lower(f_unaccent($1)) || '%'
              OR lower(f_unaccent(coalesce(d.nama_lengkap,''))) LIKE '%' || lower(f_unaccent($1)) || '%'
-             OR d.cif LIKE $1 || '%'",
+             OR d.cif LIKE $1 || '%'
+             OR d.nik LIKE $1 || '%'",
     )
     .bind(&query)
     .fetch_one(&st.pool)

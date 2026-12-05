@@ -1,7 +1,7 @@
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue';
 import { api, qs } from '../../lib/api.js';
-import { can } from '../../lib/session.js';
+import { can, session } from '../../lib/session.js';
 import { navigate } from '../../lib/router.js';
 import { showError, showToast } from '../../lib/toast.js';
 import SearchSelect from '../../components/SearchSelect.vue';
@@ -23,6 +23,7 @@ const DOMAINS = [
 
 const emptyForm = () => ({
   cif: '',
+  nik: '',
   nama_sesuai_id: '',
   nama_lengkap: '',
   nama_panggilan: '',
@@ -78,11 +79,22 @@ const options = ref({});
 const sectors = ref([]);
 const showCreate = ref(false);
 const busy = ref(false);
+const reserving = ref(false);
 const errs = ref({});
+let disposed = false;
 
 const canEdit = computed(() => can(['AO']));
 
-onMounted(loadRefs);
+onMounted(() => {
+  loadRefs();
+  window.addEventListener('beforeunload', onBeforeUnload);
+});
+
+onBeforeUnmount(() => {
+  disposed = true;
+  window.removeEventListener('beforeunload', onBeforeUnload);
+  releaseReservation();
+});
 
 async function loadRefs() {
   try {
@@ -114,10 +126,60 @@ function nz(v) {
   return v === '' || v === null || v === undefined ? null : v;
 }
 
-function openCreate() {
-  Object.assign(form, emptyForm());
+async function openCreate() {
+  if (showCreate.value || reserving.value) return;
+  reserving.value = true;
+  try {
+    const r = await api.post('/cif-reservations');
+    if (disposed) {
+      api.del('/cif-reservations/' + r.cif).catch(() => {});
+      return;
+    }
+    Object.assign(form, emptyForm());
+    form.cif = r.cif;
+    errs.value = {};
+    showCreate.value = true;
+  } catch (e) {
+    showError(e);
+  } finally {
+    reserving.value = false;
+  }
+}
+
+function releaseReservation() {
+  const cif = form.cif;
+  if (!cif) return;
+  form.cif = '';
+  api.del('/cif-reservations/' + cif).catch(() => {});
+}
+
+function closeCreate() {
+  if (busy.value) return;
+  showCreate.value = false;
   errs.value = {};
-  showCreate.value = true;
+  releaseReservation();
+}
+
+function onBeforeUnload() {
+  if (!form.cif) return;
+  // keepalive lets the DELETE outlive the page; the reservation TTL is the backstop.
+  fetch('/api/v1/cif-reservations/' + form.cif, {
+    method: 'DELETE',
+    keepalive: true,
+    credentials: 'include',
+    headers: session.token ? { Authorization: 'Bearer ' + session.token } : {}
+  }).catch(() => {});
+}
+
+async function reserveAgain() {
+  if (!showCreate.value) return;
+  try {
+    const r = await api.post('/cif-reservations');
+    form.cif = r.cif;
+    showToast('CIF diperbarui, silakan simpan kembali.');
+  } catch (e) {
+    showError(e);
+  }
 }
 
 async function save(e) {
@@ -126,6 +188,7 @@ async function save(e) {
   busy.value = true;
   const body = {
     cif: form.cif.trim(),
+    nik: form.nik.trim(),
     nama_sesuai_id: form.nama_sesuai_id,
     nama_lengkap: nz(form.nama_lengkap),
     nama_panggilan: nz(form.nama_panggilan),
@@ -174,10 +237,18 @@ async function save(e) {
     pisah_harta: form.pisah_harta
   };
   try {
-    await api.post('/debitur', body);
+    const saved = await api.post('/debitur', body);
+    form.cif = '';
     showToast('Debitur baru disimpan.');
-    navigate('/debitur/' + form.cif.trim());
+    navigate('/debitur/' + saved.cif);
   } catch (err) {
+    // 409 = expired/free number, 403 = another user reclaimed it. Both mean
+    // this form lost its reservation, so ask the server for a fresh number
+    // without discarding what the user already typed.
+    if (err.fields?.cif && (err.status === 409 || err.status === 403)) {
+      await reserveAgain();
+      return;
+    }
     errs.value = err.fields || {};
     showError(err);
   } finally {
@@ -208,15 +279,19 @@ async function save(e) {
     <div class="row">
       <h2>DEBITUR BARU</h2>
       <div class="spacer"></div>
-      <button type="button" @click="showCreate = false">Tutup</button>
+      <button type="button" :disabled="busy" @click="closeCreate">Tutup</button>
     </div>
 
     <h3>Identitas</h3>
     <div class="grid cols-3">
       <div class="field">
-        <label for="c-cif">CIF (16 digit)</label>
-        <input id="c-cif" v-model="form.cif" maxlength="16" required :disabled="busy" />
-        <p v-if="errs.cif" class="field-error">{{ errs.cif }}</p>
+        <label for="c-cif">No. CIF (otomatis)</label>
+        <input id="c-cif" :value="form.cif" disabled />
+      </div>
+      <div class="field">
+        <label for="c-nik">NIK (16 digit)</label>
+        <input id="c-nik" v-model="form.nik" maxlength="16" pattern="\d{16}" required :disabled="busy" />
+        <p v-if="errs.nik" class="field-error">{{ errs.nik }}</p>
       </div>
       <div class="field">
         <label for="c-nama-id">Nama Sesuai Identitas</label>
@@ -455,7 +530,7 @@ async function save(e) {
 
     <div class="row">
       <div class="spacer"></div>
-      <button type="button" :disabled="busy" @click="showCreate = false">Batal</button>
+      <button type="button" :disabled="busy" @click="closeCreate">Batal</button>
       <button class="primary" type="submit" :disabled="busy">{{ busy ? 'Menyimpan…' : 'SIMPAN' }}</button>
     </div>
   </form>
