@@ -24,11 +24,13 @@ use analisa_kredit::modules::debtor::{
     CreditQuery, DetailRow, bad, compute_age, date, dec_opt, nonneg_small, nullable_dec,
     nullable_nonneg_small, nullable_text, num_opt, num_str, parse_spouse, req_text, req_text_max,
     require_keys, small, spouse_response, text, valid_3digit, valid_5digit, valid_cif, valid_email,
+    valid_nik,
 };
 use analisa_kredit::shared::pagination::{LimitParams, PageParams};
 use common::*;
 
 const DEBTOR_CIF: &str = "3303160707740000";
+const DEBTOR_NIK: &str = "3303160707740000";
 const SPOUSE_CIF: &str = "3303160707740001";
 
 fn day(y: i32, m: u32, d: u32) -> NaiveDate {
@@ -78,7 +80,7 @@ fn field_error<'a>(reply: &'a Reply, field: &str) -> &'a str {
 /// A create-debtor body that passes every check up to the region query.
 fn debtor_body() -> Value {
     json!({
-        "cif": DEBTOR_CIF,
+        "nik": DEBTOR_NIK,
         "nama_sesuai_id": "Budi Santoso",
         "nama_lengkap": "Budi Santoso",
         "nama_panggilan": "Budi",
@@ -115,19 +117,7 @@ fn debtor_body() -> Value {
 fn spouse_map() -> Map<String, Value> {
     json!({
         "pasangan_cif": SPOUSE_CIF,
-        "nama_sesuai_id": "Ani Wijaya",
-        "tempat_lahir": "Purbalingga",
-        "tanggal_lahir": "1992-02-29",
         "status_pasangan": "1",
-        "pekerjaan": "034",
-        "detail_pekerjaan": "Ibu rumah tangga",
-        "alamat": "Jl Mawar",
-        "rt": "005",
-        "rw": "013",
-        "kode_provinsi": "0900",
-        "kode_kabupaten": "0916",
-        "kode_kecamatan": "09160p",
-        "kode_desa": "0916pd",
         "nomor_akta_perkawinan": "21/21/IV/1994"
     })
     .as_object()
@@ -147,6 +137,16 @@ fn valid_cif_requires_exactly_sixteen_ascii_digits() {
     assert!(!valid_cif("330316070774000a"), "letter");
     assert!(!valid_cif(""), "empty");
     assert!(!valid_cif("3303 1607 7400 00"), "spaces");
+}
+
+#[test]
+fn valid_nik_requires_exactly_sixteen_ascii_digits() {
+    assert!(valid_nik("3303160707740000"));
+    assert!(!valid_nik("330316070774000"), "15 digits");
+    assert!(!valid_nik("33031607077400000"), "17 digits");
+    assert!(!valid_nik("330316070774000a"), "letter");
+    assert!(!valid_nik(""), "empty");
+    assert!(!valid_nik("3303 1607 7400 00"), "spaces");
 }
 
 #[test]
@@ -494,7 +494,7 @@ fn without(mut map: Map<String, Value>, key: &str) -> Map<String, Value> {
 #[test]
 fn spouse_parse_accepts_a_complete_payload() {
     let data = parse_spouse(spouse_map()).expect("valid spouse");
-    let response = serde_json::to_value(spouse_response(DEBTOR_CIF, &data)).unwrap();
+    let response = serde_json::to_value(spouse_response(DEBTOR_CIF, &data, "Ani Wijaya")).unwrap();
     assert_eq!(response["debitur_cif"], json!(DEBTOR_CIF));
     assert_eq!(response["pasangan_cif"], json!(SPOUSE_CIF));
     assert_eq!(response["jenis_relasi"], json!("PASANGAN"));
@@ -507,7 +507,7 @@ fn spouse_parse_accepts_a_complete_payload() {
 #[test]
 fn spouse_parse_accepts_numeric_status_and_maps_it_to_number() {
     let data = parse_spouse(with(spouse_map(), "status_pasangan", json!(2))).expect("valid");
-    let response = serde_json::to_value(spouse_response(DEBTOR_CIF, &data)).unwrap();
+    let response = serde_json::to_value(spouse_response(DEBTOR_CIF, &data, "Ani Wijaya")).unwrap();
     assert_eq!(response["status_pasangan"], json!(2));
 }
 
@@ -522,15 +522,6 @@ fn spouse_parse_rejects_non_sixteen_digit_cif() {
 }
 
 #[test]
-fn spouse_parse_rejects_future_birth_date() {
-    let err = expect_err(
-        parse_spouse(with(spouse_map(), "tanggal_lahir", json!("2999-01-01"))),
-        "expected validation error",
-    );
-    assert_eq!(field_of(&err, "tanggal_lahir"), "tidak boleh masa depan");
-}
-
-#[test]
 fn spouse_parse_rejects_unknown_status() {
     let err = expect_err(
         parse_spouse(with(spouse_map(), "status_pasangan", json!("3"))),
@@ -540,38 +531,8 @@ fn spouse_parse_rejects_unknown_status() {
 }
 
 #[test]
-fn spouse_parse_rejects_malformed_rt_rw() {
-    let err = expect_err(
-        parse_spouse(with(spouse_map(), "rt", json!("12"))),
-        "expected validation error",
-    );
-    assert_eq!(field_of(&err, "rt"), "harus tepat 3 digit");
-    let err = expect_err(
-        parse_spouse(with(spouse_map(), "rw", json!("1234"))),
-        "expected validation error",
-    );
-    assert_eq!(field_of(&err, "rw"), "harus tepat 3 digit");
-}
-
-#[test]
 fn spouse_parse_requires_every_field() {
-    for key in [
-        "pasangan_cif",
-        "nama_sesuai_id",
-        "tempat_lahir",
-        "tanggal_lahir",
-        "status_pasangan",
-        "pekerjaan",
-        "detail_pekerjaan",
-        "alamat",
-        "rt",
-        "rw",
-        "kode_provinsi",
-        "kode_kabupaten",
-        "kode_kecamatan",
-        "kode_desa",
-        "nomor_akta_perkawinan",
-    ] {
+    for key in ["pasangan_cif", "status_pasangan", "nomor_akta_perkawinan"] {
         let err = expect_err(
             parse_spouse(without(spouse_map(), key)),
             "expected validation error",
@@ -679,6 +640,8 @@ async fn debitur_routes_reject_anonymous_requests() {
         (Method::POST, "/api/v1/debitur"),
         (Method::GET, "/api/v1/debitur/3303160707740000/pasangan"),
         (Method::GET, "/api/v1/debitur/3303160707740000/kredit"),
+        (Method::POST, "/api/v1/cif-reservations"),
+        (Method::DELETE, "/api/v1/cif-reservations/1234567890123456"),
     ];
     for (method, uri) in requests {
         let reply = send(&app, json_request(method, uri, None, None, None)).await;
@@ -772,12 +735,22 @@ async fn create_debtor_rejects_role_outside_admin_ao() {
 }
 
 #[tokio::test]
-async fn create_debtor_requires_cif() {
+async fn create_debtor_requires_nik() {
     let app = lazy_app();
-    let body = without(debtor_body().as_object().unwrap().clone(), "cif");
+    let body = without(debtor_body().as_object().unwrap().clone(), "nik");
     let reply = post_as(&app, "/api/v1/debitur", json!(body), &token("AO")).await;
     assert_eq!(reply.status, StatusCode::BAD_REQUEST);
-    assert_eq!(field_error(&reply, "cif"), "wajib diisi");
+    assert_eq!(field_error(&reply, "nik"), "wajib diisi");
+}
+
+#[tokio::test]
+async fn create_debtor_rejects_non_sixteen_digit_nik() {
+    let app = lazy_app();
+    let mut body = debtor_body();
+    body["nik"] = json!("123");
+    let reply = post_as(&app, "/api/v1/debitur", body, &token("AO")).await;
+    assert_eq!(reply.status, StatusCode::BAD_REQUEST);
+    assert_eq!(field_error(&reply, "nik"), "harus 16 digit");
 }
 
 #[tokio::test]
@@ -961,22 +934,10 @@ async fn create_spouse_validates_relation_fields() {
     let token = token("AO");
     let uri = format!("/api/v1/debitur/{DEBTOR_CIF}/pasangan");
 
-    let cases = [
-        (
-            "tanggal_lahir",
-            json!("2999-01-01"),
-            "tidak boleh masa depan",
-        ),
-        ("status_pasangan", json!("3"), "harus 1 atau 2"),
-        ("rt", json!("12"), "harus tepat 3 digit"),
-        ("rw", json!("1234"), "harus tepat 3 digit"),
-    ];
-    for (key, value, expected) in cases {
-        let body = with(spouse_map(), key, value);
-        let reply = post_as(&app, &uri, json!(body), &token).await;
-        assert_eq!(reply.status, StatusCode::BAD_REQUEST, "{key}");
-        assert_eq!(field_error(&reply, key), expected, "{key}");
-    }
+    let body = with(spouse_map(), "status_pasangan", json!("3"));
+    let reply = post_as(&app, &uri, json!(body), &token).await;
+    assert_eq!(reply.status, StatusCode::BAD_REQUEST);
+    assert_eq!(field_error(&reply, "status_pasangan"), "harus 1 atau 2");
 }
 
 #[tokio::test]

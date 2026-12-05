@@ -8,7 +8,8 @@ const props = defineProps({
   placeholder: { type: String, default: '' },
   minChars: { type: Number, default: 2 },
   search: { type: Function, required: true },
-  onSelect: { type: Function, default: undefined }
+  onSelect: { type: Function, default: undefined },
+  onInput: { type: Function, default: undefined }
 });
 
 const q = ref('');
@@ -25,6 +26,7 @@ onUnmounted(() => clearTimeout(timer));
 
 function onInput(e) {
   q.value = e.target.value;
+  props.onInput?.(q.value);
   clearTimeout(timer);
   seq += 1;
   items.value = [];

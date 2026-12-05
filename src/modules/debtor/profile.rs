@@ -2,7 +2,7 @@
 
 use super::*;
 
-pub(super) const PROFILE_COLS: &str = "cif, legacy_cif, nama_sesuai_id, nama_lengkap, nama_panggilan, \
+pub(super) const PROFILE_COLS: &str = "cif, nik, legacy_cif, nama_sesuai_id, nama_lengkap, nama_panggilan, \
      jenis_id, jenis_kelamin, tempat_lahir, tanggal_lahir, umur, status_perkawinan, agama, \
      pendidikan, gelar, npwp, email, hobi, hubungan_dengan_bank, golongan_debitur, jumlah_anak, \
      jumlah_tanggungan, alamat, rt, rw, kode_provinsi, kode_kabupaten, kode_kecamatan, kode_desa, \
@@ -15,6 +15,7 @@ pub(super) const PROFILE_COLS: &str = "cif, legacy_cif, nama_sesuai_id, nama_len
 #[derive(Debug, Serialize, sqlx::FromRow)]
 pub(super) struct Profile {
     pub(super) cif: String,
+    pub(super) nik: String,
     pub(super) legacy_cif: Option<String>,
     pub(super) nama_sesuai_id: String,
     pub(super) nama_lengkap: Option<String>,
@@ -101,6 +102,7 @@ pub fn dec_opt<S: Serializer>(v: &Option<Decimal>, s: S) -> Result<S::Ok, S::Err
 pub(super) fn blank_profile() -> Profile {
     Profile {
         cif: String::new(),
+        nik: String::new(),
         legacy_cif: None,
         nama_sesuai_id: String::new(),
         nama_lengkap: None,
@@ -180,7 +182,8 @@ pub(super) async fn write_profile(
            nama_ibu_kandung=$38, kode_sektor_ekonomi=$39, pekerjaan=$40, detail_pekerjaan=$41,
            lama_bekerja_tahun=$42, tempat_bekerja=$43, alamat_tempat_bekerja=$44,
            sumber_penghasilan=$45, penghasilan_kotor=$46, penghasilan_bersih=$47,
-           cara_pembelian=$48, cara_pemasaran=$49, pelanggan=$50, pisah_harta=$51, updated_by=$52
+           cara_pembelian=$48, cara_pemasaran=$49, pelanggan=$50, pisah_harta=$51, updated_by=$52,
+           nik=$53
          WHERE cif=$1",
     )
     .bind(&p.cif)
@@ -235,6 +238,7 @@ pub(super) async fn write_profile(
     .bind(p.pelanggan.as_deref())
     .bind(&p.pisah_harta)
     .bind(actor)
+    .bind(&p.nik)
     .execute(&mut **tx)
     .await?;
     Ok(())
@@ -256,10 +260,10 @@ pub(super) async fn insert_profile(
            alamat_sebelumnya, nama_ibu_kandung, kode_sektor_ekonomi, pekerjaan,
            detail_pekerjaan, lama_bekerja_tahun, tempat_bekerja, alamat_tempat_bekerja,
            sumber_penghasilan, penghasilan_kotor, penghasilan_bersih, cara_pembelian,
-           cara_pemasaran, pelanggan, pisah_harta, updated_by
+           cara_pemasaran, pelanggan, pisah_harta, updated_by, nik
          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,
                    $21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,
-                   $39,$40,$41,$42,$43,$44,$45,$46,$47,$48,$49,$50,$51,$52)",
+                   $39,$40,$41,$42,$43,$44,$45,$46,$47,$48,$49,$50,$51,$52,$53)",
     )
     .bind(&p.cif)
     .bind(p.legacy_cif.as_deref())
@@ -313,6 +317,7 @@ pub(super) async fn insert_profile(
     .bind(p.pelanggan.as_deref())
     .bind(&p.pisah_harta)
     .bind(actor)
+    .bind(&p.nik)
     .execute(&mut **tx)
     .await?;
     Ok(())

@@ -54,6 +54,7 @@ function numOr(v) {
 
 function fromProfile(p) {
   return {
+    nik: str(p.nik),
     nama_sesuai_id: str(p.nama_sesuai_id),
     nama_lengkap: str(p.nama_lengkap),
     nama_panggilan: str(p.nama_panggilan),
@@ -156,6 +157,7 @@ function buildPayload() {
   const f = form;
   const o = {};
   const required = [
+    'nik',
     'nama_sesuai_id',
     'jenis_id',
     'jenis_kelamin',

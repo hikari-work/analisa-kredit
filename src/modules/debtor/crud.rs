@@ -30,6 +30,15 @@ pub(super) async fn update_debtor(
     p.umur = Some(compute_age(p.tanggal_lahir, Utc::now().date_naive()));
 
     let mut tx = st.pool.begin().await?;
+    let duplicate: Option<(i32,)> =
+        sqlx::query_as("SELECT 1 FROM debitur WHERE nik=$1 AND cif<>$2")
+            .bind(&p.nik)
+            .bind(&cif)
+            .fetch_optional(&mut *tx)
+            .await?;
+    if duplicate.is_some() {
+        return Err(ApiError::conflict("NIK sudah terdaftar.").field("nik", "sudah terdaftar"));
+    }
     write_profile(&mut tx, &p, user.id).await?;
     let ip = audit::client_ip(&headers);
     audit::log(
@@ -55,22 +64,40 @@ pub(super) async fn create_debtor(
     Json(body): Json<Map<String, Value>>,
 ) -> ApiResult<(StatusCode, Json<Profile>)> {
     user.require_role(&["ADMIN", "AO"])?;
-    let cif = match body.get("cif") {
-        Some(v) => req_text(v.clone(), "cif")?,
-        None => return Err(bad("cif", "wajib diisi")),
-    };
-    if !valid_cif(&cif) {
-        return Err(bad("cif", "harus 16 digit"));
-    }
     require_keys(&body, &REQUIRED_CREATE)?;
+    let requested_cif = match body.get("cif") {
+        Some(v) => {
+            let cif = req_text(v.clone(), "cif")?;
+            if !valid_cif(&cif) {
+                return Err(bad("cif", "harus 16 digit"));
+            }
+            Some(cif)
+        }
+        None => None,
+    };
 
     let mut p = blank_profile();
-    p.cif = cif.clone();
     apply_patch(&st, &mut p, body).await?;
     p.umur = Some(compute_age(p.tanggal_lahir, Utc::now().date_naive()));
 
     let mut tx = st.pool.begin().await?;
+    let duplicate: Option<(i32,)> = sqlx::query_as("SELECT 1 FROM debitur WHERE nik=$1")
+        .bind(&p.nik)
+        .fetch_optional(&mut *tx)
+        .await?;
+    if duplicate.is_some() {
+        return Err(ApiError::conflict("NIK sudah terdaftar.").field("nik", "sudah terdaftar"));
+    }
+    let cif = match requested_cif {
+        Some(cif) => {
+            consume_cif_tx(&mut tx, user.id, &cif).await?;
+            cif
+        }
+        None => allocate_cif_tx(&mut tx).await?,
+    };
+    p.cif = cif.clone();
     insert_profile(&mut tx, &p, user.id).await?;
+
     let ip = audit::client_ip(&headers);
     audit::log(
         &mut *tx,
@@ -79,7 +106,7 @@ pub(super) async fn create_debtor(
         "CREATE",
         "debitur",
         Some(&cif),
-        Some(json!({"cif": p.cif, "nama_sesuai_id": p.nama_sesuai_id})),
+        Some(json!({"cif": p.cif, "nik": p.nik, "nama_sesuai_id": p.nama_sesuai_id})),
         ip.as_deref(),
     )
     .await?;
