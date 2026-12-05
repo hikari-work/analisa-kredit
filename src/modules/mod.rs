@@ -14,3 +14,4 @@ pub mod reference;
 pub mod report;
 pub mod simulation;
 pub mod slik;
+pub mod user;

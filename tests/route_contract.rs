@@ -7,7 +7,7 @@
 use std::sync::Arc;
 
 use axum::body::Body;
-use axum::http::{Request, StatusCode};
+use axum::http::{Method, Request, StatusCode};
 use http_body_util::BodyExt;
 use sqlx::postgres::PgPoolOptions;
 use tower::ServiceExt;
@@ -40,9 +40,9 @@ fn test_state() -> AppState {
     AppState::new(pool, cfg, storage)
 }
 
-async fn get_status(path: &str) -> (StatusCode, serde_json::Value) {
+async fn request_status(method: Method, path: &str) -> (StatusCode, serde_json::Value) {
     let req = Request::builder()
-        .method("GET")
+        .method(method)
         .uri(path)
         .body(Body::empty())
         .unwrap();
@@ -80,15 +80,22 @@ async fn every_domain_route_is_registered_and_guarded() {
         ("slik", "/api/v1/slik"),
     ];
     for (domain, path) in paths {
-        let (status, body) = get_status(path).await;
+        let (status, body) = request_status(Method::GET, path).await;
         assert_eq!(status, StatusCode::UNAUTHORIZED, "{domain}: {path}");
         assert_eq!(body["error"]["code"], "UNAUTHORIZED", "{domain}: {path}");
     }
 }
 
 #[tokio::test]
+async fn pengguna_create_is_registered_and_guarded() {
+    let (status, body) = request_status(Method::POST, "/api/v1/pengguna").await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    assert_eq!(body["error"]["code"], "UNAUTHORIZED");
+}
+
+#[tokio::test]
 async fn unknown_api_path_keeps_json_404() {
-    let (status, body) = get_status("/api/v1/tidak-ada").await;
+    let (status, body) = request_status(Method::GET, "/api/v1/tidak-ada").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(body["error"]["code"], "NOT_FOUND");
 }
